@@ -1,32 +1,35 @@
 # Devoir 3 : GBWM par Q-learning et SARSA (Das et Varma, 2020)
-#
+
+# Maximimilien Mazauric 11294064
+# William Belisle 11319322
+# Régis Couture 
+
 # ROUTINE PRINCIPALE : c'est ce fichier qu'il faut exécuter. Il produit les tableaux
 # (console) et les graphiques du rapport (onglet Plots de RStudio et PDF dans outputs/).
+
 # Sous-programmes appelés :
 #   src/functions.R : grille de richesse, apprentissage QL/SARSA, tests hors échantillon, expériences
 #   src/graphs.R    : graphiques
-#
+
 # Durée d'exécution :
 #   full_run <- FALSE (par défaut) : nombres d'épisodes divisés par 10, moins de répétitions,
 #                                    environ 2 min. Sert à vérifier que tout fonctionne.
 #   full_run <- TRUE               : réglages de l'article, résultats du rapport, environ 26 min.
-#
-# Exemples d'appels des fonctions (voir src/functions.R) :
-#   grid <- GBWM_grille(w0 = 100, G = 200, horizon = 10, mu_vals, sig_vals, n_w = 101)
-#   Q    <- GBWM_apprentissage(grid, G = 200, epochs = 50000, epsilon = 0.3, alpha = 0.1, method = "SARSA",
-#                               schedule = "paquets")$Q
-#   GBWM_succes_hors_echantillon(Q, grid, G = 200, n_sim = 10000, seed = 2026)
-#   GBWM_experiences(GBWM_configurations(method = c("QL", "SARSA"), epsilon = c(0.1, 0.3)), grid, G = 200,
-#                    n_sim = 5000, oos_seed = 2026)
+
 
 rm(list = ls())
 
-install.packages("here")
-library(here)                                  # chemins relatifs au dossier du devoir
+# Chemins relatifs au dossier de main.R : on s'y place si le script est lancé par
+# source() / bouton Source de RStudio, ou par Rscript. Sinon (exécution ligne par
+# ligne), le répertoire de travail doit déjà être le dossier du devoir.
+fichier <- tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+if (is.null(fichier)) fichier <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+if (length(fichier) == 1) setwd(dirname(fichier))
 
-source(here("src", "functions.R"))
-source(here("src", "graphs.R"))
-dir.create(here("outputs"), showWarnings = FALSE)
+source(file.path("src", "functions.R"))
+source(file.path("src", "graphs.R"))
+
+dir.create("outputs", showWarnings = FALSE)
 t_start <- Sys.time()
 
 # ---- Mode d'exécution ----
@@ -44,13 +47,16 @@ w0 <- 100                                      # richesse initiale
 G <- 200                                       # objectif
 horizon <- 10                                  # horizon en années
 n_w <- 101                                     # nombre de noeuds de la grille de richesse
+
 mu_vals <- c(0.0526, 0.0552, 0.0577, 0.0603, 0.0629, 0.0655, 0.0680,
              0.0706, 0.0732, 0.0757, 0.0783, 0.0809, 0.0835, 0.0860, 0.0886)
 sig_vals <- c(0.0485, 0.0486, 0.0493, 0.0508, 0.0529, 0.0556, 0.0587,
               0.0623, 0.0662, 0.0705, 0.0749, 0.0796, 0.0844, 0.0894, 0.0945)
+
 dp_benchmark <- 0.72                           # solution DP de l'article (étalon)
 
 # ---- Paramètres des expériences ----
+
 n_sim <- if (full_run) 5000 else 2000          # trajectoires hors échantillon (erreur type <= 0,007 en mode complet)
 n_sim_curve <- if (full_run) 2000 else 1000    # trajectoires à chaque point des courbes d'apprentissage
 n_seeds <- if (full_run) 10 else 3             # graines pour la variabilité des réglages de l'article
@@ -127,12 +133,12 @@ affiche_tableau(moyennes_par_groupe(res_eps_decay, c("method", "epsilon_min", "e
 affiche_tableau(moyennes_par_groupe(res_optimistic, c("epsilon", "q0", "epochs")),
             paste("7. Initialisation optimiste, QL (moyennes sur", n_reps, "répétitions)"))
 
-graph_courbes_apprentissage(runs, dp_benchmark, here("outputs", "1_courbes_apprentissage.pdf"))
-graph_succes_vs_epsilon(res_comparison, dp_benchmark, here("outputs", "2_succes_vs_epsilon.pdf"))
+graph_courbes_apprentissage(runs, dp_benchmark, file.path("outputs", "1_courbes_apprentissage.pdf"))
+graph_succes_vs_epsilon(res_comparison, dp_benchmark, file.path("outputs", "2_succes_vs_epsilon.pdf"))
 graph_cartes_politique(Filter(function(run) run$curve$schedule[1] %in% c("constant", "1/N"), runs),
-                 grid, G, here("outputs", "3_cartes_politique.pdf"))
-graph_distribution_graines(res_seeds, dp_benchmark, here("outputs", "4_distribution_graines.pdf"))
-graph_courbes_apprentissage(run_long, dp_benchmark, here("outputs", "5_entrainement_long.pdf"))
+                 grid, G, file.path("outputs", "3_cartes_politique.pdf"))
+graph_distribution_graines(res_seeds, dp_benchmark, file.path("outputs", "4_distribution_graines.pdf"))
+graph_courbes_apprentissage(run_long, dp_benchmark, file.path("outputs", "5_entrainement_long.pdf"))
 
 cat(sprintf("\nGraphiques enregistrés dans outputs/. Durée totale : %.1f min\n",
             as.numeric(difftime(Sys.time(), t_start, units = "mins"))))
