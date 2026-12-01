@@ -1,0 +1,105 @@
+% Devoir 3 : Goal-based wealth management par Q-learning (MATH60609)
+% Compilation (depuis le dossier latex/) : latexmk -pdf main.tex
+% Figures : copies de ../outputs/*.pdf (produites par main.R) dans figures/, et figures/gbwm_grille_Q.pdf
+% compilée à partir de gbwm_grille_Q.tex (pdflatex gbwm_grille_Q.tex, puis copier le PDF dans figures/).
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}                 % virgule décimale en mode mathématique : $0,1$
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\captionsetup{font=small, labelfont=bf, labelsep=period}
+\captionsetup[table]{position=top}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ---- Page titre ----
+\begin{titlepage}
+  \centering
+  {\large HEC MONTRÉAL\par}
+  \vspace{4cm}
+  {\Large\bfseries DEVOIR 3\par}
+  \vspace{1em}
+  {\large\emph{Goal-based wealth management par Q-learning}\par}
+  \vspace{3cm}
+  Par\par
+  William Bélisle\par
+  Régis Couture\par
+  Maximilien Mazauric\par
+  \vspace{3cm}
+  Travail dans le cadre du cours\par
+  Calcul numérique en ingénierie financière (MATH60609)\par
+  \vspace{2cm}
+  Section J01\par
+  \vfill
+  Remis le 5 décembre 2026\par
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{section1_synthese}
+\input{section2_replication}
+
+% ---- Références ----
+\section*{Références}
+\addcontentsline{toc}{section}{Références}
+
+Das, S. R., Ostrov, D., Radhakrishnan, A. et Srivastav, D. (2018). « \NoAutoSpacing{Goals-Based Wealth
+Management: A New Approach} », \emph{Journal of Investment Management}, 16(3), 1--27.
+
+Das, S. R. et Varma, S. (2020). « Dynamic Goals-Based Wealth Management using Reinforcement
+Learning », \emph{Journal of Investment Management}, 18(2), 37--56.
+
+Markowitz, H. (1952). « Portfolio Selection », \emph{The Journal of Finance}, 7(1), 77--91.
+
+Mnih, V., Kavukcuoglu, K., Silver, D., Graves, A., Antonoglou, I., Wierstra, D. et
+Riedmiller, M. (2013). « Playing Atari with Deep Reinforcement Learning », \NoAutoSpacing{arXiv:1312.5602}.
+
+Sutton, R. S. et Barto, A. G. (2018). \emph{\NoAutoSpacing{Reinforcement Learning: An Introduction}}, 2\textsuperscript{e}
+édition, MIT Press.
+
+% ---- Utilisation de l'IA ----
+\section*{Utilisation de l’IA}
+\addcontentsline{toc}{section}{Utilisation de l’IA}
+
+\textbf{Claude Code.} Écrire les fonctions standardisées de calcul dans le code à partir des
+codes complétés en classe afin de faciliter la génération des résultats sous plusieurs
+scénarios, par exemple en testant plusieurs seeds ou en comparant SARSA avec le Q-Learning.
+
+\textbf{Claude Code.} Écrire et utiliser les fonctions de supports telles que la génération de
+graphiques, de tableaux, la barre de progression du code.
+
+\textbf{Claude Sonnet 5.5.} Écrire les équations de l’article sous format LaTeX afin de
+facilement les intégrer dans notre résumé de l’approche.
+
+\textbf{Claude Code (Claude Opus 5.5).} Convertir notre rapport sous format Word en LaTeX pour la
+remise du travail. Réviser et compléter la deuxième partie du rapport : vérification des
+chiffres contre les sorties de \texttt{main.R}, rédaction des analyses des sections~\ref{sec:etape4} et~\ref{sec:etape5}
+(schémas du taux d’apprentissage, cartes de politique, entraînement long), calcul des repères
+de la politique aléatoire et des politiques à portefeuille fixe, et rédaction de la conclusion.
+
+% ---- Contribution des équipiers ----
+\section*{Contribution des équipiers}
+\addcontentsline{toc}{section}{Contribution des équipiers}
+
+\textcolor{red}{[À compléter : appréciation commune de l’effort de chacun, « équitable » ou
+pourcentages.]}
+
+\end{document}

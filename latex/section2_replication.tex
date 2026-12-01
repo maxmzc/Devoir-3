@@ -1,0 +1,517 @@
+% Partie 2 : réplication de l'article, implantation R et tests (suit les étapes 1 à 7 de main.R)
+% Chiffres : outputs/resultats_complet.rds (main.R, full_run <- TRUE). Figures : figures/*.pdf
+
+\section{Réplication de l’article et tests en R}
+\label{sec:replication}
+
+Nous décrivons d’abord notre implémentation, puis nos résultats.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Implémentation en R}
+\label{sec:impl}
+\label{sec:oos}
+
+\subsubsection*{Exemple de Das et Varma}
+
+Nous reprenons l’exemple de Das et Varma : une richesse initiale $W(0)=100$, un objectif
+$H=200$, un horizon de $T=10$ ans avec des décisions annuelles ($h=1$ an), et les $K=15$
+portefeuilles efficients du tableau~\ref{tab:portefeuilles}.
+
+\begin{table}[H]
+  \centering\small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Portefeuilles candidats de Das et Varma (en \%), du plus prudent au plus risqué.}
+  \label{tab:portefeuilles}
+  \begin{tabular}{l*{15}{c}}
+    \toprule
+    Portefeuille & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+    \midrule
+    $\mu$    & 5,26 & 5,52 & 5,77 & 6,03 & 6,29 & 6,55 & 6,80 & 7,06 & 7,32 & 7,57 & 7,83 & 8,09 & 8,35 & 8,60 & 8,86 \\
+    $\sigma$ & 4,85 & 4,86 & 4,93 & 5,08 & 5,29 & 5,56 & 5,87 & 6,23 & 6,62 & 7,05 & 7,49 & 7,96 & 8,44 & 8,94 & 9,45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{Grille de richesse et table $Q$}
+
+La richesse est discrétisée sur une grille de 101 nœuds également espacés en échelle
+logarithmique entre 66 et 568, soit trois écarts-types autour des portefeuilles extrêmes,
+dérive comprise. La grille est décalée pour que l’objectif de 200 tombe entre deux nœuds, ce qui
+évite toute ambiguïté entre $W(T)>H$ et $W(T)\geq H$. À chaque date, l’environnement tire le
+nœud suivant selon les probabilités de transition~(10) du portefeuille choisi ; l’agent n’utilise
+jamais ces probabilités.
+
+La fonction $Q$ est un tableau $101\times 11\times 15$ (richesse, date, portefeuille) initialisé
+à 0. Le Q-learning et SARSA partagent la même boucle d’épisodes (section~1.6) et la même
+politique de comportement $\varepsilon$-greedy ; seule la cible change : \eqref{eq:ql} pour le
+Q-learning, \eqref{eq:sarsa} pour SARSA, avec $\gamma=1$. À l’horizon, l’action n’a plus d’effet :
+les 15 actions sont donc mises à jour à la fois vers $R$. Les égalités dans l’argmax sont brisées
+au hasard.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{gbwm_grille_Q.pdf}
+  \caption{(a) Grille de richesse et un épisode simulé : depuis chaque nœud, l’environnement tire
+           le nœud suivant selon les probabilités de transition du portefeuille choisi. (b) Table
+           $Q$ de dimension $101\times 11\times 15$ ; à l’horizon, les 15 actions sont mises à jour
+           vers la récompense $R$.}
+  \label{fig:grille}
+\end{figure}
+
+\subsubsection*{Taux d’apprentissage}
+
+Selon l’énoncé, il est difficile de converger près de l’optimum sans diminuer le taux
+d’apprentissage. Nous implémentons quatre schémas, où $k$ est le numéro de l’épisode,
+$N_{\text{ép}}$ le nombre total d’épisodes et $N(s, A)$ le nombre de visites du couple
+(état, action) :
+\begin{equation}
+  \alpha_k=
+  \begin{cases}
+    \alpha & \text{constant (article)},\\[2pt]
+    \alpha \,/\, \lceil 10\,k/N_{\text{ép}}\rceil & \text{par paquets},\\[2pt]
+    \min\left(\alpha, 1/k\right) & 1/k,\\[2pt]
+    \min\left(\alpha, 1/N(s, A)\right) & 1/N.
+  \end{cases}
+  \label{eq:alpha}
+\end{equation}
+Le schéma par paquets suit la suggestion de l’énoncé : le taux vaut $\alpha$, $\alpha/2$,
+\ldots, $\alpha/10$ sur 10 paquets d’épisodes, sans jamais devenir presque nul. L’exploration
+reste toujours positive.
+
+\subsubsection*{Évaluation hors échantillon}
+
+Une fois l’entraînement terminé, $Q$ est figée, et nous simulons $n=5\,000$ nouvelles
+trajectoires en suivant la politique greedy $\hat{\pi}(s)=\operatorname*{arg\,max}_A Q(s, A)$,
+avec une autre seed que celle de l’entraînement (2026 au lieu de 123) :
+\begin{equation}
+  \hat{p}=\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}\left\{W_i(T)\geq H\right\},
+  \qquad \hat{\sigma}_{\hat{p}}=\sqrt{\frac{\hat{p}\,(1-\hat{p})}{n}}.
+  \label{eq:oos}
+\end{equation}
+L’erreur type est d’au plus 0,007 (0,011 pour les courbes d’apprentissage, évaluées sur 2\,000
+trajectoires). Toutes les politiques sont évaluées sur les mêmes tirages, ce qui rend leurs
+écarts moins bruités. Chaque politique est aussi évaluée en gardant l’exploration de fin
+d’entraînement (colonne «~Hors éch. avec exploration~» des tableaux).
+
+% ------------------------------------------------------------------------------------------
+\subsection{Réplication du tableau 1 de l’article}
+\label{sec:etape1}
+
+Le tableau~\ref{tab:replication} reprend les lignes du tableau 1 de l’article (QL,
+$\alpha=0,1$ constant, une exécution par ligne). La mesure in-sample est $V(W(0), 0)$,
+équation~\eqref{eq:insample} ; nous y ajoutons le succès hors échantillon.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Réplication du tableau 1 de l’article (QL, $\alpha=0,1$ constant). In-sample :
+           $V(W(0), 0)$. Hors échantillon : 5\,000 trajectoires, erreur type 0,007.}
+  \label{tab:replication}
+  \begin{tabular}{cr cc cc}
+    \toprule
+    & & \multicolumn{2}{c}{In-sample} & \multicolumn{2}{c}{Hors échantillon} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    $\varepsilon$ & Épisodes & Article & Nous & Greedy & Avec exploration \\
+    \midrule
+    0,10 &  50\,000 & 0,65 & 0,636 & 0,611 & 0,598 \\
+    0,10 & 100\,000 & 0,65 & 0,629 & 0,614 & 0,618 \\
+    0,20 &  50\,000 & 0,69 & 0,645 & 0,608 & 0,578 \\
+    0,20 & 100\,000 & 0,71 & 0,643 & 0,612 & 0,598 \\
+    0,25 & 100\,000 & 0,71 & 0,720 & 0,611 & 0,585 \\
+    0,30 &  50\,000 & 0,72 & 0,675 & 0,594 & 0,572 \\
+    0,30 & 100\,000 & 0,72 & 0,711 & 0,603 & 0,575 \\
+    0,40 &  50\,000 & 0,73 & 0,696 & 0,612 & 0,567 \\
+    0,40 & 100\,000 & 0,77 & 0,786 & 0,606 & 0,569 \\
+    0,40 & 200\,000 & 0,75 & 0,725 & 0,593 & 0,553 \\
+    0,40 & 500\,000 & 0,71 & 0,779 & 0,641 & 0,578 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Nos valeurs in-sample sont du même ordre que celles de l’article, mais trois lignes dépassent
+l’optimum DP de 0,72, jusqu’à 0,786. Or la DP calcule la politique optimale : aucune politique, et
+donc pas celle que nous avons apprise, ne peut réussir plus de 72\,\% du temps. $V(W(0), 0)$ n’est
+pas un taux de succès compté sur des trajectoires, mais une estimation lue dans la table $Q$ ;
+lorsqu’elle dépasse 0,72, c’est elle qui se trompe. La politique de la ligne à 0,786 ne réussit
+d’ailleurs que 0,606 hors échantillon.
+
+L’erreur va vers le haut, pour deux raisons. Avec $\alpha=0,1$ constant, chaque $Q(s, A)$ est un
+lissage exponentiel des 10 dernières cibles environ : il reste bruité, quel que soit le nombre
+d’épisodes. Et $V(W(0), 0)$ est le maximum de 15 de ces estimations bruitées : le maximum retient
+l’action dont le bruit a été le plus favorable, et dépasse donc presque toujours la vraie valeur. La cible~\eqref{eq:ql} contenant elle aussi un maximum, ce biais se répète à chacune
+des 10 dates. Plus d’épisodes n’y changent rien : nous obtenons 0,779 après 500\,000 épisodes,
+alors que l’article affirme qu’un entraînement aussi long converge vers la DP. Avec un $\alpha$
+décroissant, au contraire, le biais disparaît (section~\ref{sec:etape5}).
+
+\textbf{Hors échantillon,} les onze politiques réussissent entre 0,593 et 0,641, soit 1,5 à 18,0
+points de moins que leur valeur in-sample et 8 à 13 points sous l’étalon. Ce succès reste à peu
+près constant d’une ligne à l’autre (0,593 à 0,614), sauf après 500\,000 épisodes (0,641, une
+seule exécution) : avec $\alpha$ constant, la politique continue de fluctuer, et entraîner plus
+longtemps ne l’améliore pas de façon systématique. Ces politiques battent la politique aléatoire
+(0,477), mais pas le portefeuille le plus risqué joué à toutes les dates (0,690), deux
+probabilités exactes calculées avec les matrices de transition.
+
+\textbf{Faut-il explorer hors échantillon ?} Non. Garder l’exploration réduit le succès dans dix
+lignes sur onze, de 3,7 à 6,3 points avec $\varepsilon=0,4$ ; avec $\varepsilon=0,1$, l’effet
+est faible ($-1,3$ et $+0,4$ point). L’exploration sert à apprendre ; une fois $Q$ figée, chaque
+décision aléatoire remplace le portefeuille jugé le meilleur par un portefeuille en moyenne moins
+bon. Les sections~\ref{sec:etape3}, \ref{sec:etape6} et~\ref{sec:etape7} le confirment, sauf
+dans deux configurations à $\varepsilon=0,05$, où l’écart (+0,1 et +0,5 point) est dans le bruit.
+Dans la suite, le succès hors échantillon est donc celui de la politique greedy.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Variabilité selon la seed}
+\label{sec:etape2}
+
+Pour savoir si l’écart avec l’article est dû au hasard, nous avons répété les réglages de
+l’article (QL, $\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et
+100\,000 épisodes (tableau~\ref{tab:graines}, figure~\ref{fig:graines}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Réglages de l’article sur 50 seeds (QL, $\varepsilon=0,3$, $\alpha=0,1$ constant).
+           Dernière colonne : nombre de seeds dont la valeur dépasse le 0,72 de l’article.}
+  \label{tab:graines}
+  \begin{tabular}{rlccccc}
+    \toprule
+    Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ \\
+    \midrule
+     50\,000 & In-sample & 0,678 & 0,015 & 0,646 & 0,714 &  0 \\
+     50\,000 & Hors éch. & 0,596 & 0,015 & 0,551 & 0,626 &  0 \\
+    100\,000 & In-sample & 0,705 & 0,019 & 0,666 & 0,754 & 13 \\
+    100\,000 & Hors éch. & 0,604 & 0,013 & 0,571 & 0,628 &  0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{4_distribution_graines.pdf}
+  \caption{Distribution du taux de succès sur 50 seeds, in-sample (orange) et hors
+           échantillon (bleu). Chaque point est une seed ; la ligne pointillée est le 0,72 de
+           l’article et de la DP.}
+  \label{fig:graines}
+\end{figure}
+
+\textbf{Le 0,72 de l’article.} À 50\,000 épisodes, aucune de nos 50 seeds ne l’atteint
+(maximum 0,714) : le résultat de l’article se situe au-delà de notre distribution, ce qui appuie
+l’hypothèse d’une exécution unique et favorable. À 100\,000 épisodes, 13 seeds sur 50 le
+dépassent, jusqu’à 0,754 : un quart de nos seeds « bat » l’optimum DP in-sample.
+
+\textbf{Plus d’épisodes, presque la même politique.} Doubler l’entraînement fait monter
+l’in-sample de 0,678 à 0,705, alors que le succès hors échantillon ne gagne que 0,8 point (0,596
+puis 0,604, pour une erreur type de la différence d’environ 0,003). La mesure in-sample s’éloigne
+donc de la réalité : l’écart moyen passe de 8,2 à 10,1 points.
+
+\textbf{L’in-sample ne classe pas les politiques.} Les boîtes ne se chevauchent pas, et aucune des
+100 politiques ne réussit hors échantillon aussi bien que sa valeur in-sample (écart minimal de
+4,5 points). Les deux mesures sont aussi à peine corrélées d’une seed à l’autre (0,21 à 50\,000
+épisodes, 0,19 à 100\,000) : retenir la seed dont l’in-sample est le plus élevé ne sélectionne
+pas la meilleure politique. Enfin, comme toutes les politiques sont évaluées sur les mêmes
+trajectoires, la dispersion hors échantillon (de 0,551 à 0,628) reflète de vraies différences
+entre politiques : un ordre de grandeur à garder en tête pour les sections suivantes, qui reposent
+sur une à trois exécutions par configuration.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Comparaison du Q-learning avec SARSA}
+\label{sec:etape3}
+
+SARSA applique la mise à jour~\eqref{eq:sarsa}, où $A'$ est tirée dans $s'$ avec la même
+politique $\varepsilon$-greedy, puis réellement jouée à la date suivante ; le Q-learning
+applique~\eqref{eq:ql}, dont la cible ne dépend pas de l’action jouée ensuite. Cette seule
+différence change ce que $Q$ estime :
+\begin{itemize}
+  \item le Q-learning estime $Q^*$, la valeur de la politique optimale greedy, même si les
+        trajectoires sont générées avec exploration ;
+  \item SARSA estime $Q^{\pi_\varepsilon}$, la valeur de la politique $\varepsilon$-greedy
+        réellement suivie. Comme une fraction $\varepsilon$ des décisions futures est
+        aléatoire, ses valeurs sont plus basses.
+\end{itemize}
+L’in-sample de SARSA ne se compare donc ni au Q-learning ni à la DP, et SARSA ne converge vers
+$Q^*$ que si $\varepsilon$ tend vers 0. Nous comparons donc surtout le succès hors échantillon.
+Le tableau~\ref{tab:sarsa} et la figure~\ref{fig:epsilon} croisent trois niveaux d’exploration
+et deux taux d’apprentissage initiaux ($\alpha$ par paquets, 50\,000 épisodes, 3 répétitions).
+
+\begin{table}[H]
+  \centering\small
+  \caption{QL et SARSA, $\alpha$ décroissant par paquets, 50\,000 épisodes (moyennes sur 3
+           répétitions).}
+  \label{tab:sarsa}
+  \begin{tabular}{lcc ccc}
+    \toprule
+    Méthode & $\varepsilon$ & $\alpha$ initial & In-sample & Hors éch. & Hors éch. avec exploration \\
+    \midrule
+    QL    & 0,1 & 0,1 & 0,494 & 0,523 & 0,518 \\
+    SARSA & 0,1 & 0,1 & 0,264 & 0,513 & 0,505 \\
+    QL    & 0,3 & 0,1 & 0,511 & 0,553 & 0,536 \\
+    SARSA & 0,3 & 0,1 & 0,151 & 0,535 & 0,521 \\
+    QL    & 0,5 & 0,1 & 0,542 & 0,594 & 0,543 \\
+    SARSA & 0,5 & 0,1 & 0,089 & 0,535 & 0,506 \\
+    \midrule
+    QL    & 0,1 & 0,5 & 0,618 & 0,620 & 0,613 \\
+    SARSA & 0,1 & 0,5 & 0,468 & 0,605 & 0,598 \\
+    QL    & 0,3 & 0,5 & 0,698 & 0,632 & 0,599 \\
+    SARSA & 0,3 & 0,5 & 0,467 & 0,606 & 0,575 \\
+    QL    & 0,5 & 0,5 & 0,746 & 0,632 & 0,568 \\
+    SARSA & 0,5 & 0,5 & 0,462 & 0,599 & 0,547 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{2_succes_vs_epsilon.pdf}
+  \caption{Taux de succès hors échantillon selon $\varepsilon$, QL et SARSA ($\alpha$ par
+           paquets, 50\,000 épisodes) : moyenne et $\pm$ un écart-type sur 3 répétitions.}
+  \label{fig:epsilon}
+\end{figure}
+
+Hors échantillon, le Q-learning bat SARSA dans les 6 configurations, de 1,0 à 5,9 points. Les
+écarts sont nets pour $\varepsilon\geq 0,3$ (1,8 à 5,9 points, pour un écart-type entre
+répétitions d’au plus 0,012), mais dans le bruit pour $\varepsilon=0,1$ (1,0 et 1,4 point, écart-type
+de 0,014 à 0,022). Avec probabilité $\varepsilon$, la cible de SARSA est la valeur d’un
+portefeuille tiré au hasard : elle est plus bruitée, et les valeurs des actions se distinguent
+encore moins.
+
+L’in-sample confirme la théorie. Celui de SARSA est très bas (0,089 à 0,468) et, avec
+$\alpha=0,1$, baisse quand $\varepsilon$ augmente (de 0,264 à 0,089), alors que celui du
+Q-learning monte (de 0,494 à 0,542) : SARSA mesure la valeur d’une politique qui joue de plus en
+plus au hasard, le Q-learning celle de $Q^*$, qui ne dépend pas de $\varepsilon$.
+
+\textbf{Exploration et taux d’apprentissage.} Pour le Q-learning, plus d’exploration aide
+(de 0,523 à 0,594 avec $\alpha=0,1$), comme l’affirment les auteurs. L’effet de $\alpha$ est
+plus fort : passer de 0,1 à 0,5 ajoute 4 à 10 points aux deux méthodes. Avec $\alpha=0,1$, le taux
+descend à 0,01 dans le dernier paquet, trop lent pour 50\,000 épisodes : l’in-sample du
+Q-learning passe alors sous son succès hors échantillon, car l’information sur la récompense n’a
+pas fini de remonter les 10 dates depuis l’initialisation à 0.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Schémas du taux d’apprentissage}
+\label{sec:etape4}
+
+Nous comparons les quatre schémas de~\eqref{eq:alpha} pour les deux méthodes ($\varepsilon=0,3$,
+$\alpha$ initial de 0,1, 100\,000 épisodes, une exécution). Tous les 5\,000 épisodes, la
+politique est évaluée in-sample et hors échantillon sur les mêmes 2\,000 trajectoires
+(figure~\ref{fig:courbes}, tableau~\ref{tab:schemas}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Schémas du taux d’apprentissage, valeurs finales après 100\,000 épisodes
+           ($\varepsilon=0,3$, $\alpha$ initial de 0,1, une exécution, hors échantillon sur
+           2\,000 trajectoires, erreur type 0,011).}
+  \label{tab:schemas}
+  \begin{tabular}{l cc c cc}
+    \toprule
+    & \multicolumn{2}{c}{QL} & & \multicolumn{2}{c}{SARSA} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){5-6}
+    Schéma de $\alpha$ & In-sample & Hors éch. & & In-sample & Hors éch. \\
+    \midrule
+    Constant                 & 0,679 & 0,607 & & 0,534 & 0,596 \\
+    Par paquets              & 0,617 & 0,655 & & 0,299 & 0,578 \\
+    $\min(\alpha, 1/k)$      & 0,000 & 0,454 & & 0,000 & 0,490 \\
+    $\min(\alpha, 1/N(s,A))$ & 0,160 & 0,585 & & 0,052 & 0,581 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{1_courbes_apprentissage.pdf}
+  \caption{Courbes d’apprentissage selon le schéma du taux d’apprentissage ($\varepsilon=0,3$,
+           $\alpha$ initial de 0,1). Trait plein : succès hors échantillon de la politique
+           greedy ; tirets : in-sample $V(W(0), 0)$ ; pointillé : étalon DP.}
+  \label{fig:courbes}
+\end{figure}
+
+\textbf{\boldmath$\alpha$ constant.} L’in-sample du Q-learning monte jusqu’à 0,73, au niveau
+de la DP, puis oscille autour de 0,70 (0,679 au dernier point), tandis que le succès hors
+échantillon plafonne vers 0,60 : la politique ne converge pas, et l’écart entre les deux courbes
+est le biais observé à la section~\ref{sec:etape1}. Pour SARSA, le succès hors échantillon oscille
+entre 0,54 et 0,60 et termine à 0,596 : le résultat dépend du moment où l’entraînement s’arrête.
+
+\textbf{\boldmath$\alpha$ par paquets.} Les deux courbes du Q-learning restent proches
+(in-sample 0,617, hors échantillon 0,655) : quand $\alpha$ diminue, le bruit des estimations et
+le biais du maximum diminuent, et l’in-sample cesse de surestimer ; il sous-estime même un peu,
+comme à la section~\ref{sec:etape3}. C’est de loin le meilleur succès du Q-learning (0,655, contre
+0,607 avec $\alpha$ constant).
+
+\textbf{\boldmath$\alpha=\min(\alpha, 1/k)$.} L’in-sample reste nul et le succès (0,454 et
+0,490) reste au niveau du hasard (0,477). Comme $k$ compte les épisodes et non les visites, un
+couple visité une fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits : sa valeur reste
+écrasée vers 0, et cet écrasement se multiplie sur les 10 dates. C’est le « paramètre presque
+nul » contre lequel l’énoncé met en garde.
+
+\textbf{\boldmath$\alpha=\min(\alpha, 1/N(s, A))$.} Chaque $Q(s, A)$ devient la moyenne de toutes
+ses cibles passées. Or ces cibles, qui partent de 0, ne sont pas stationnaires : la moyenne garde
+le poids des cibles nulles du début, et les valeurs sont fortement sous-estimées (in-sample de
+0,160 et 0,052). Le classement des actions peut toutefois rester correct : succès de 0,585 en QL
+et 0,581 en SARSA.
+
+Avec tous les schémas, l’in-sample de SARSA reste sous son succès hors échantillon, puisqu’il
+estime la valeur de la politique $\varepsilon$-greedy. Pour SARSA, les trois schémas qui
+apprennent donnent des succès voisins (0,578 à 0,596, à moins de deux erreurs types). Le schéma
+par paquets, nettement meilleur pour le Q-learning, est celui que nous retenons aux
+sections~\ref{sec:etape3}, \ref{sec:etape5}, \ref{sec:etape6} et~\ref{sec:etape7}.
+
+\textbf{Cartes de politique.} La figure~\ref{fig:cartes} montre le portefeuille choisi par
+quatre de ces politiques selon la date et la richesse. Les cases blanches ont un $Q$ nul (état
+jamais visité, ou objectif jamais atteint à partir de lui) ; la zone colorée est le cône des
+états visités à partir de $W(0)=100$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.60\textwidth]{3_cartes_politique.pdf}
+  \caption{Portefeuille choisi selon la date et la richesse, après 100\,000 épisodes
+           ($\varepsilon=0,3$), pour $\alpha$ constant et $\alpha=\min(\alpha, 1/N(s, A))$. Les
+           tirets marquent l’objectif $H=200$ (noté $G$ dans le code).}
+  \label{fig:cartes}
+\end{figure}
+
+Les cartes sont rayées : deux nœuds voisins reçoivent souvent des portefeuilles très différents,
+ce qui trahit du bruit d’estimation dans l’argmax. Même la décision de la date 0 diffère d’une
+politique à l’autre. Une structure se dégage malgré tout, surtout avec $\alpha=\min(\alpha, 1/N)$ :
+sous l’objectif en fin d’horizon (dates 5 à 9, richesse de 100 à 200), le rouge domine, car il
+faut prendre du risque pour combler le retard ; juste au-dessus, le bleu est plus fréquent, car il
+suffit de préserver l’avance. C’est la logique du GBWM, et ce sont ces choix prudents qui
+permettent à la DP de battre le portefeuille risqué permanent. Loin de l’objectif, toutes les
+actions mènent presque sûrement au même résultat, et le choix est arbitraire.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Entraînement long}
+\label{sec:etape5}
+
+Comme le succès progresse encore à 100\,000 épisodes, nous entraînons QL et SARSA sur 500\,000
+épisodes ($\varepsilon=0,3$, $\alpha$ par paquets de 50\,000 épisodes, de 0,1 à 0,01), avec un
+point de contrôle tous les 25\,000 épisodes (tableau~\ref{tab:long}, figure~\ref{fig:long}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Entraînement long, valeurs finales ($\varepsilon=0,3$, $\alpha$ par paquets, une
+           exécution, hors échantillon sur 2\,000 trajectoires).}
+  \label{tab:long}
+  \begin{tabular}{lrccc}
+    \toprule
+    Méthode & Épisodes & In-sample & Hors éch. & Temps (s) \\
+    \midrule
+    QL    & 500\,000 & 0,703 & 0,690 & 35 \\
+    SARSA & 500\,000 & 0,561 & 0,662 & 33 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{5_entrainement_long.pdf}
+  \caption{Courbes d’apprentissage sur 500\,000 épisodes ($\varepsilon=0,3$, $\alpha$ par
+           paquets). Trait plein : hors échantillon ; tirets : in-sample ; pointillé : étalon DP.}
+  \label{fig:long}
+\end{figure}
+
+Le succès hors échantillon du Q-learning monte de 0,60 à environ 0,65 vers 125\,000 épisodes,
+puis oscille entre 0,65 et 0,69 et termine à 0,690, notre meilleur résultat, à 3 points de
+l’étalon. Sur les 300\,000 derniers épisodes, il ne gagne plus que quelques points : comme le
+prévoit l’énoncé, nous ne ferons probablement pas beaucoup mieux. L’in-sample (0,703) n’est plus
+qu’à 1,3 point du hors échantillon, contre 14 points à la section~\ref{sec:etape1} après autant
+d’épisodes avec $\alpha$ constant. SARSA progresse plus lentement et termine à 0,662, 2,8 points
+sous le Q-learning ; son in-sample (0,561) reste inférieur, puisque $\varepsilon$ reste à 0,3.
+
+Le Q-learning ne fait au mieux qu’égaler le portefeuille le plus risqué joué à toutes les dates
+(0,690), et SARSA reste en dessous. Les portefeuilles voisins sont très semblables (rendement
+espéré à 0,26 point près) et leurs valeurs $Q$ diffèrent peu : chaque erreur d’argmax qui choisit
+un portefeuille prudent au mauvais endroit coûte du succès.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Exploration décroissante}
+\label{sec:etape6}
+
+Comme SARSA ne converge vers $Q^*$ que si $\varepsilon$ tend vers 0, nous avons fait décroître
+$\varepsilon$ linéairement de 0,3 à 0,05, sans l’éliminer comme le demande l’énoncé
+($\alpha=0,1$ par paquets, 50\,000 épisodes, 3 répétitions).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Exploration décroissant linéairement de 0,3 à $\varepsilon$ final ($\alpha=0,1$ par
+           paquets, 50\,000 épisodes, moyennes sur 3 répétitions).}
+  \label{tab:decroissance}
+  \begin{tabular}{llccc}
+    \toprule
+    Méthode & $\varepsilon$ final & In-sample & Hors éch. & Hors éch. avec exploration \\
+    \midrule
+    QL    & 0,05            & 0,498 & 0,542 & 0,535 \\
+    QL    & 0,30 (constant) & 0,516 & 0,557 & 0,537 \\
+    SARSA & 0,05            & 0,303 & 0,521 & 0,520 \\
+    SARSA & 0,30 (constant) & 0,148 & 0,541 & 0,527 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La décroissance n’améliore pas le hors échantillon, qui baisse même un peu (1,5 point en QL et
+2,0 en SARSA, à la limite du bruit avec 3 répétitions). Elle double toutefois l’in-sample de
+SARSA (de 0,148 à 0,303) : avec $\varepsilon=0,05$ en fin d’entraînement, la politique qu’il
+évalue est presque greedy. C’est l’effet attendu de la condition GLIE, mais 50\,000 épisodes ne
+suffisent pas pour que SARSA rejoigne le Q-learning.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Initialisation optimiste}
+\label{sec:etape7}
+
+Une autre façon d’explorer consiste à initialiser $Q$ à 1, la plus haute valeur possible
+(Sutton et Barto, 2018, section 2.6). Le tableau~\ref{tab:optimiste} compare les deux
+initialisations pour le Q-learning ($\alpha=0,1$ par paquets, 50\,000 épisodes, 3 répétitions).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Initialisation optimiste, QL ($\alpha=0,1$ par paquets, 50\,000 épisodes, moyennes sur
+           3 répétitions).}
+  \label{tab:optimiste}
+  \begin{tabular}{cc ccc}
+    \toprule
+    $\varepsilon$ & $Q$ initial & In-sample & Hors éch. & Hors éch. avec exploration \\
+    \midrule
+    0,05 & 0 & 0,481 & 0,505 & 0,506 \\
+    0,30 & 0 & 0,518 & 0,562 & 0,540 \\
+    0,05 & 1 & 0,991 & 0,565 & 0,570 \\
+    0,30 & 1 & 0,993 & 0,586 & 0,556 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Avec $Q=0$ et $\varepsilon=0,05$, le succès n’est que de 0,505, à peine au-dessus du hasard
+(0,477) : l’agent répète les premières actions qui ont mené à un succès et explore trop peu pour
+les remettre en cause. Avec $Q=1$, la même exploration donne 0,565 (+6,0 points), autant qu’avec
+$\varepsilon=0,3$ et $Q=0$ (0,562) : une action jamais essayée paraît excellente, donc l’agent
+greedy les essaie toutes. Combinée à $\varepsilon=0,3$, l’initialisation optimiste donne le
+meilleur résultat des quatre configurations (0,586). L’in-sample de 0,99 mesure ici
+l’initialisation, pas la politique.
+
+% ------------------------------------------------------------------------------------------
+\subsection{Conclusion}
+\label{sec:conclusion}
+
+\textbf{La réplication in-sample réussit, mais cette mesure ne permet pas de juger une
+politique.} Nos valeurs $V(W(0), 0)$ sont du même ordre que celles de l’article, dont le 0,72
+dépasse toutes nos 50 seeds à 50\,000 épisodes. Avec $\alpha$ constant, la mesure est bruitée,
+biaisée vers le haut par le maximum (jusqu’à 0,786, au-dessus de la DP) et à peine corrélée au
+succès réel ; avec un $\alpha$ petit, elle est au contraire biaisée vers le bas.
+
+\textbf{Hors échantillon, les réglages de l’article donnent environ 0,60}, soit 12 points sous
+l’étalon et 8 à 10 points sous leur valeur in-sample. Les tests doivent se faire sans
+exploration.
+
+\textbf{SARSA ne diffère du Q-learning que par la cible de la mise à jour}, mais il estime la
+valeur de la politique $\varepsilon$-greedy plutôt que $Q^*$. Hors échantillon, il fait un peu
+moins bien que le Q-learning dans toutes les configurations où l’apprentissage fonctionne ; après
+500\,000 épisodes, il obtient 0,662 contre 0,690.
+
+\textbf{Le taux d’apprentissage est le paramètre le plus important.} Un $\alpha$ constant
+empêche la convergence, $1/k$ s’annule trop vite et $1/N$ sous-estime les valeurs. Le schéma par
+paquets donne le meilleur résultat, 0,690 après 500\,000 épisodes, à 3 points de l’étalon,
+« dans les 60\,\% » comme le prévoyait l’énoncé. L’exploration compte moins ; l’initialisation
+optimiste permet d’explorer autant avec un $\varepsilon$ plus faible.
+
+\textbf{Enfin, le problème laisse peu de place à l’apprentissage.} Le portefeuille le plus risqué
+joué en permanence réussit déjà 0,690, à 3 points de la DP, et notre meilleure politique apprise
+ne fait que l’égaler : la valeur d’une politique dynamique tient à de petites différences entre
+portefeuilles voisins, difficiles à distinguer du bruit d’estimation. Des pistes d’amélioration
+seraient une exploration décroissante sur un entraînement plus long, le double Q-learning pour
+supprimer le biais du maximum (Sutton et Barto, 2018, section 6.7), ou un lissage de $Q$ entre
+nœuds de richesse voisins par un approximateur de fonction.

@@ -19,13 +19,6 @@
 
 rm(list = ls())
 
-# Chemins relatifs au dossier de main.R : on s'y place si le script est lancé par
-# source() / bouton Source de RStudio, ou par Rscript. Sinon (exécution ligne par
-# ligne), le répertoire de travail doit déjà être le dossier du devoir.
-fichier <- tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
-if (is.null(fichier)) fichier <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
-if (length(fichier) == 1) setwd(dirname(fichier))
-
 source(file.path("src", "functions.R"))
 source(file.path("src", "graphs.R"))
 
@@ -33,7 +26,8 @@ dir.create("outputs", showWarnings = FALSE)
 t_start <- Sys.time()
 
 # ---- Mode d'exécution ----
-full_run <- FALSE                              # TRUE : résultats complets du rapport (long)
+full_run <- TRUE                              # TRUE : résultats complets du rapport (long)
+save_results <- TRUE                           # TRUE : enregistre tous les résultats dans outputs/resultats_<mode>.rds
 scale <- if (full_run) 1 else 0.1              # facteur appliqué à tous les nombres d'épisodes
 nb_episodes <- function(n) as.integer(round(n * scale))
 
@@ -59,7 +53,7 @@ dp_benchmark <- 0.72                           # solution DP de l'article (étal
 
 n_sim <- if (full_run) 5000 else 2000          # trajectoires hors échantillon (erreur type <= 0,007 en mode complet)
 n_sim_curve <- if (full_run) 2000 else 1000    # trajectoires à chaque point des courbes d'apprentissage
-n_seeds <- if (full_run) 10 else 3             # graines pour la variabilité des réglages de l'article
+n_seeds <- if (full_run) 50 else 3             # graines pour la variabilité des réglages de l'article
 n_reps <- if (full_run) 3 else 2               # répétitions par configuration (moyennes)
 
 grid <- GBWM_grille(w0, G, horizon, mu_vals, sig_vals, n_w)
@@ -139,6 +133,25 @@ graph_cartes_politique(Filter(function(run) run$curve$schedule[1] %in% c("consta
                  grid, G, file.path("outputs", "3_cartes_politique.pdf"))
 graph_distribution_graines(res_seeds, dp_benchmark, file.path("outputs", "4_distribution_graines.pdf"))
 graph_courbes_apprentissage(run_long, dp_benchmark, file.path("outputs", "5_entrainement_long.pdf"))
+
+# ---- Sauvegarde des résultats (relecture : res <- readRDS("outputs/resultats_complet.rds")) ----
+# Un fichier par mode : une exécution rapide n'écrase pas les résultats complets du rapport.
+if (save_results) {
+  fichier_rds <- file.path("outputs", paste0("resultats_", if (full_run) "complet" else "rapide", ".rds"))
+  saveRDS(list(date = Sys.time(), full_run = full_run, seed_train = seed_train, seed_oos = seed_oos,
+               n_sim = n_sim, n_sim_curve = n_sim_curve, n_seeds = n_seeds, n_reps = n_reps,
+               dp_benchmark = dp_benchmark, grid = grid,
+               replication = res_replication,      # 1. tableau 1 de l'article
+               seeds = res_seeds,                  # 2. variabilité selon la graine
+               comparison = res_comparison,        # 3. QL vs SARSA
+               runs = runs,                        # 4. schémas alpha (Q et courbes)
+               run_long = run_long,                # 5. entraînement long (Q et courbes)
+               eps_decay = res_eps_decay,          # 6. exploration décroissante
+               optimistic = res_optimistic,        # 7. initialisation optimiste
+               session = sessionInfo()),
+          fichier_rds)
+  cat("Résultats enregistrés dans", fichier_rds, "\n")
+}
 
 cat(sprintf("\nGraphiques enregistrés dans outputs/. Durée totale : %.1f min\n",
             as.numeric(difftime(Sys.time(), t_start, units = "mins"))))

@@ -1,0 +1,260 @@
+% Partie 1 : synthèse du GBWM et du Q-learning (texte du rapport Word, converti sans modification)
+
+\section{Synthèse : le GBWM et le Q-learning}
+
+\subsection{Introduction}
+
+Ce travail vise à comprendre, répliquer, puis tester la méthodologie développée par Das et Varma
+(2020) dans le cadre du \emph{Goals-Based Wealth Management} (GBWM). Contrairement à l'approche
+classique de Markowitz (1952), qui choisit en une seule période le portefeuille minimisant le
+risque pour un rendement espéré donné, le GBWM définit la politique de placement afin de
+maximiser la probabilité que la valeur du portefeuille, dénotée $W$, atteigne un objectif
+prédéfini $H$, donc $W\geq H$ à la fin de l’horizon $T$. À chaque année, nous devons choisir un
+portefeuille parmi une liste de candidats ayant leur niveau prédéfini de rendement espéré $\mu$
+et risque $\sigma$.
+
+Le problème devient alors dynamique, puisque le portefeuille doit être ajusté à chaque période
+selon la richesse accumulée. Pour le résoudre, Das et Varma utilisent une approche de type
+\emph{Reinforcement Learning} (RL), qui consiste à répéter un grand nombre de fois le problème à
+une vitesse fulgurante et à apprendre par les résultats de ses essais. À l'époque de Markowitz,
+la capacité computationnelle limitée favorisait les solutions analytiques. Aujourd'hui, la
+puissance des ordinateurs permet de recourir à la simulation, même lorsque les probabilités de
+transition sont inconnues ou que le nombre d'états est très grand. Nous présentons d'abord le
+GBWM et le Q-learning, puis notre approche hors échantillon, l'approche SARSA, nos résultats
+numériques et leur analyse.
+
+\subsection{Goals-Based Wealth Management}
+
+Une nouvelle approche de gestion de portefeuille consiste à définir des objectifs précis à
+atteindre à la fin de l’horizon, puis de gérer le portefeuille en fonction de l’atteinte de ces
+objectifs au lieu de générer un rendement maximal en fonction de l’aversion au risque de
+l’investisseur.
+
+Concrètement, nous utilisons un temps discret avec des périodes de longueur $h=1$ an, et les
+décisions sont prises aux dates $t\in 0, 1, \ldots, T-1$, où $T$ désigne l’horizon. Nous notons
+$W(t)$ la richesse du portefeuille à la date $t$, $W(0)$ la richesse initiale et $H$ le seuil de
+richesse visé. À chaque date $t<T$, l’investisseur choisit un portefeuille caractérisé par un
+couple $(\mu, \sigma)$, où $\mu$ est le rendement espéré et $\sigma$ l’écart-type du rendement,
+parmi un ensemble fini de portefeuilles efficients. Ce choix constitue l’action
+$A[W(t), t]=(\mu, \sigma)$, qui est une fonction de l’état $(W(t), t)$, de sorte que le
+portefeuille détenu peut changer d’une date à l’autre selon la richesse réalisée. Le problème du
+GBWM consiste à maximiser la probabilité d’atteindre l’objectif à l’horizon, soit :
+\begin{equation}
+  \max_{\{(\mu(t), \sigma(t))\}_{t=0}^{T-1}} \Pr\left[W(T)\geq H\right].
+  \label{eq:gbwm}
+\end{equation}
+Le maximum est pris sur les règles de décision qui associent un portefeuille à chaque état
+observé, de sorte que le choix effectué à la date $t$ peut s’adapter à la richesse réalisée
+$W(t)$.
+
+\subsection{Génération de portefeuilles candidats avec Markowitz}
+
+Pour générer l’ensemble des portefeuilles candidats, nous utilisons l’approche moyenne-variance
+de Markowitz (1952). L’investisseur dispose de $n$ actifs, de vecteur de rendements espérés
+$M=[M_1, \ldots, M_n]^\top$ et de matrice de covariance $\Sigma$. Il choisit des poids
+$w=[w_1, \ldots, w_n]^\top$ tels que $\sum_{j=1}^{n} w_j = w^\top O = 1$, où
+$O=[1, \ldots, 1]^\top\in\mathbb{R}^n$. Il ne faut pas confondre ce vecteur $w$ avec la richesse
+$W(t)$, qui est un scalaire. Le rendement espéré et l’écart-type du portefeuille sont alors :
+\begin{equation}
+  \mu=\sum_{j=1}^{n} w_j M_j = w^\top M, \qquad \sigma=\sqrt{w^\top \Sigma w}.
+\end{equation}
+Pour chaque rendement espéré $\mu$, nous cherchons les poids $w$ qui minimisent la variance
+$\sigma^2$ du portefeuille. L’ensemble des couples $(\sigma, \mu)$ ainsi obtenus forme la
+frontière efficiente, dont l’équation est la suivante (Das et al., 2018) :
+\begin{equation}
+  \sigma=\sqrt{a\mu^2+b\mu+c}.
+\end{equation}
+Cette courbe est une hyperbole dans le plan $(\sigma, \mu)$, où les constantes $a$, $b$ et $c$
+sont données par :
+\begin{equation}
+  a=d^\top \Sigma d, \qquad b=2g^\top \Sigma d, \qquad c=g^\top \Sigma g,
+\end{equation}
+et où les vecteurs $g$ et $d$ (noté $h$ dans l’article, ce qui entre en conflit avec le pas de
+temps $h$) sont définis par :
+\begin{align}
+  g&=\frac{1}{lm-k^2}\left(l\,\Sigma^{-1}O-k\,\Sigma^{-1}M\right),\\
+  d&=\frac{1}{lm-k^2}\left(m\,\Sigma^{-1}M-k\,\Sigma^{-1}O\right),
+\end{align}
+avec les scalaires $k$, $l$ et $m$ suivants :
+\begin{equation}
+  k=M^\top\Sigma^{-1}O, \qquad l=M^\top\Sigma^{-1}M, \qquad m=O^\top\Sigma^{-1}O.
+\end{equation}
+Nous restreignons le choix du portefeuille à chaque date à $K$ portefeuilles
+$(\mu_1, \sigma_1), \ldots, (\mu_K, \sigma_K)$, également espacés le long de la frontière
+efficiente.
+
+\subsection{Processus de décision de Markov (MDP)}
+
+Nous passons maintenant du problème statique au problème dynamique. À chaque date $t$,
+l’investisseur observe l’état $(W(t), t)$ et choisit l’action $A[W(t), t]=(\mu, \sigma)$ parmi
+les $K$ portefeuilles candidats. La richesse à la date suivante, $W(t+h)$, est alors aléatoire.
+À titre d’exemple, Das et Varma choisissent un mouvement brownien géométrique, où
+$(\mu, \sigma)$ est le portefeuille choisi et $Z$ suit une loi normale centrée réduite :
+\begin{equation}
+  W(t+h)=W(t)\exp\left[\left(\mu-\frac{1}{2}\sigma^2\right)h+\sigma\sqrt{h}\,Z\right],
+  \qquad Z\sim\mathcal{N}(0, 1).
+\end{equation}
+Ce système est un processus de décision de Markov (MDP), puisque le prochain état dépend
+seulement de l’état courant et de l’action choisie, sans mémoire de l’ensemble de la trajectoire
+parcourue. L’état est $(W(t), t)$ et l’action est le portefeuille choisi. Une politique $\pi$
+associe une action à chaque état, ce qui correspond aux règles de décision mentionnées plus
+haut. Résoudre le problème de GBWM revient donc à trouver la politique qui maximise la
+probabilité d’atteindre l’objectif $H$. Une trajectoire de richesse est simulée en trois
+étapes :
+\begin{enumerate}
+  \item Nous partons de la richesse initiale $W(0)$ à $t=0$ et nous choisissons l’un des $K$
+        portefeuilles candidats $(\mu, \sigma)$ selon la politique en vigueur. Au départ, cette
+        politique peut être une supposition, par exemple aléatoire ou fixée à un portefeuille
+        prédéterminé.
+  \item Nous tirons $Z$ pour générer la richesse $W(t+h)$ selon la dynamique de la richesse,
+        conditionnellement au portefeuille choisi, puis nous choisissons le portefeuille suivant
+        selon la politique. Nous utilisons ici cette dynamique pour générer le prochain état,
+        mais nous allons résoudre le problème comme si elle était inconnue.
+  \item Nous posons $t\leftarrow t+h$. Si $t=T$, la trajectoire se termine. Sinon, nous
+        recommençons à partir du tirage de $Z$.
+\end{enumerate}
+Pour limiter la dimension du problème, nous discrétisons la richesse possible. Nous définissons
+d’abord l’étendue des valeurs possibles de la richesse à l’horizon, où
+$\sigma_{\max}=\max_k \sigma_k$ est le plus grand écart-type parmi les portefeuilles candidats :
+\begin{equation}
+  \left[W_{\min}, W_{\max}\right]=\left[W(0)\exp\left(-3\sigma_{\max}\sqrt{T}\right),\;
+  W(0)\exp\left(3\sigma_{\max}\sqrt{T}\right)\right].
+\end{equation}
+Cet intervalle est découpé en $N=10T+1$ points $W_1<\cdots<W_N$, également espacés en échelle
+logarithmique, soit également espacés sur $[\ln W_{\min}, \ln W_{\max}]$. Par exemple, $T=10$
+donne 101 points. Nous supposons qu’à partir de n’importe quel point, il est possible de passer à
+n’importe quel autre point de la grille à la période suivante, même si la probabilité
+d’atteindre les valeurs extrêmes est très faible, soit que la grille est donc entièrement
+connectée. À partir de la dynamique de la richesse, la probabilité de passer du point $W_i$ au
+point $W_j$ sous l’action $(\mu, \sigma)$ est :
+\begin{equation}
+  \Pr\left[W(t+h)=W_j \mid W(t)=W_i\right]
+  =\phi\left(\frac{\ln\left(W_j/W_i\right)-\left(\mu-\frac{1}{2}\sigma^2\right)h}{\sigma\sqrt{h}}\right),
+\end{equation}
+où $\phi$ est la densité de la loi normale centrée réduite. Ces valeurs sont normalisées pour que
+leur somme sur $j$ soit égale à 1, comme dans le code de l’article. Ces probabilités servent
+seulement à générer le prochain état. Elles ne sont jamais utilisées pour trouver la politique
+optimale, un peu comme un joueur de jeu vidéo qui ne connaît pas les règles programmées par le
+concepteur. L’approche est donc sans modèle (\emph{model-free}).
+
+\subsection{Reinforcement Learning et Q-Learning}
+
+Dans le problème de GBWM, nous ne pouvons atteindre l’objectif qu’à l’horizon $T$, donc nous
+définissions la récompense avec $R=1$ si $W(T)\geq H$ et $R=0$ sinon. L’espérance de la
+récompense totale sera ainsi la probabilité d’atteindre l’objectif, et $\pi^*$ est la politique
+qui la maximise. Pour la suite, nous notons $s=(W(t), t)$ l’état, et $A$ l’action, soit l’un des
+$K$ portefeuilles candidats. Les méthodes de résolution se distinguent selon que les
+probabilités de transition sont connues ou non.
+
+Lorsqu’elles sont connues, les algorithmes sont dits basés sur un modèle (\emph{model-based}),
+comme la programmation dynamique (DP). Ils reposent sur deux fonctions. La fonction de valeur
+$V_\pi(s)$ est l’espérance de la récompense totale à partir de l’état $s$ en suivant la politique
+$\pi$. La fonction de valeur $Q_\pi(s, A)$ est la même espérance, mais en choisissant $A$ comme
+première action, puis en suivant $\pi$. Sous la politique optimale, ces fonctions sont notées
+$V^*(s)$ et $Q^*(s, A)$, et la première satisfait l’équation d’optimalité de Bellman, qui
+formalise la récursion arrière (backward recursion) de la DP. Comme la récompense n’est versée
+qu’à l’horizon, il n’y a pas de récompense intermédiaire, donc :
+\begin{equation}
+  V^*(s_t)=\max_A\, \mathbb{E}\left[V^*(s_{t+1}) \mid s_t, A\right].
+\end{equation}
+Sans la maximisation, cette équation donne la valeur d’une politique quelconque et elle
+correspond à l’équation d’espérance de Bellman. Une fois $V^*(s)$ ou $Q^*(s, A)$ connue, nous
+pouvons relativement facilement trouver la politique optimale. Pour y arriver, l’itération de la
+valeur applique l’équation d’optimalité de façon répétée en reculant dans le temps en commençant
+par l’état terminal, ce que fait la DP pour le GBWM. L’itération de la politique alterne plutôt
+entre l’évaluation d’une politique et son amélioration.
+
+Lorsque les probabilités de transition sont inconnues, les algorithmes sont dits sans modèle
+(\emph{model-free}). Le MDP est alors résolu à partir de trajectoires simulées par
+l’environnement, et la fonction $Q^*(s, A)$ est estimée selon l’expérience de l’algorithme. La
+fonction $V^*(s)$ n’est plus utile, puisque même lorsqu’elle connue, elle ne permet pas de
+calculer la politique optimale sans connaître la dynamique sous-jacente. Cependant, une fois
+$Q^*(s, A)$ connue, la politique optimale s’obtient par une maximisation :
+\begin{equation}
+  \pi^*(s)=\operatorname*{arg\,max}_A\, Q^*(s, A).
+\end{equation}
+Le problème de GBWM est de ce type, puisque les probabilités de transition ne servent qu’à
+générer les états. Deux grandes familles d’algorithmes existent. L’apprentissage par Monte Carlo
+estime $Q_\pi(s, A)$ par la moyenne des récompenses totales observées. L’estimation est sans
+biais, mais sa variance est grande, exigeant un grand nombre de trajectoires. L’apprentissage par
+différence temporelle (TD) a une variance plus faible, donc il est plus efficace avec un
+échantillon donné, et il fonctionne même lorsque les trajectoires ne se terminent pas. Il met à
+jour $Q$ à chaque pas avec :
+\begin{equation}
+  Q(s, A)\leftarrow Q(s, A)+\alpha\left[R+\gamma\, Q(s', A')-Q(s, A)\right].
+  \label{eq:sarsa}
+\end{equation}
+Ici, $R$, $s$ et $A$ sont observés à la date $t$, alors que $s'$ et $A'$ sont l’état et l’action
+de la période suivante. Le paramètre $\alpha$ est le taux d’apprentissage, habituellement petit.
+S’il est faible, l’apprentissage est lent, mais la convergence est plus stable. Le facteur
+d’actualisation $\gamma\leq 1$ sert à pondérer les récompenses futures par rapport aux
+récompenses rapprochées. Comme mentionné auparavant, $R=0$ sauf à la période terminale dans le
+cas du GBWM.
+
+Dans l’état $s$, l’action $A$ est choisie selon une politique dite $\varepsilon$-greedy. Avec
+probabilité $1-\varepsilon$, nous suivons la politique courante, ce qui correspond à
+l’exploitation. Avec probabilité $\varepsilon$, nous choisissons une action au hasard, ce qui
+correspond à l’exploration. L’exploration est importante, puisqu’elle permet de mieux couvrir
+l’espace des états et de potentiellement découvrir une solution plus optimale.
+
+L’apprentissage TD existe en deux versions. SARSA est sur politique (\emph{on-policy}),
+c’est-à-dire que la politique qui génère les trajectoires est la politique courante, et $A$ et
+$A'$ sont tous deux choisis selon elle. Le Q-learning est hors politique (\emph{off-policy}),
+c’est-à-dire que la politique qui génère les trajectoires, dite de comportement, peut différer
+de la politique cible. Il choisit l’action $A'$ de façon greedy, d’où la mise à jour :
+\begin{equation}
+  Q(s, A)\leftarrow Q(s, A)+\alpha\left[R+\gamma\max_{A'} Q(s', A')-Q(s, A)\right].
+  \label{eq:ql}
+\end{equation}
+Cette propriété est utile pour deux raisons. Premièrement, la politique de comportement peut être
+conçue pour explorer davantage d’états et d’actions, ce qui améliore les estimations de $Q$.
+Générer les trajectoires avec la politique optimale laisserait des états et des actions
+inexplorés. Deuxièmement, les transitions peuvent être conservées et réutilisées pour améliorer
+les estimations, alors que les méthodes sur politique doivent générer de nouvelles trajectoires
+à chaque changement de politique.
+
+Enfin, lorsque les espaces d’états et d’actions sont discrets et de petite taille, nous pouvons
+maintenir une table des valeurs de $Q$, ce qui est l’approche tabulaire. Dans notre problème,
+l’état a deux dimensions, $W(t)$ et $t$, et l’action en a une, les $K$ portefeuilles, donc $Q$
+est un tensor de dimension trois. Si les espaces sont continus ou très grands, des
+approximateurs de fonction comme les réseaux de neurones remplacent la table, par exemple avec
+le Q-learning profond (Mnih et al., 2013) ou les gradients de politique. Nous utilisons ici le
+Q-learning tabulaire.
+
+\subsection{Description de l’algorithme}
+
+Nous résolvons le problème par Q-learning tabulaire. La fonction $Q$ est stockée dans un tensor
+indexé par la richesse sur la grille $W_1, \ldots, W_N$, par la date $t=0, \ldots, T$ et par
+l’action, soit les $K$ portefeuilles. Nous initialisons $Q(s, A)=0$ pour tous les états et toutes
+les actions, nous fixons la richesse initiale $W(0)$, puis nous répétons les étapes suivantes
+pour $N_{\text{ép}}$ épisodes, où un épisode est une trajectoire de richesse simulée de $t=0$ à
+$t=T$. Tant que $t<T$, nous procédons ainsi :
+\begin{enumerate}
+  \item Dans l’état $s=(W(t), t)$, nous choisissons l’action $A$ selon la politique
+        $\varepsilon$-greedy. Avec probabilité $1-\varepsilon$, nous prenons l’action qui
+        maximise $Q(s, A)$, et avec probabilité $\varepsilon$, nous tirons une action au hasard
+        parmi les $K$ portefeuilles.
+  \item Nous générons l’état suivant $s'=(W(t+h), t+h)$ en tirant un point de la grille selon
+        les probabilités de transition, comme si l’environnement l’avait produit.
+  \item Nous choisissons l’action $A'$ dans l’état $s'$ qui maximise $Q(s', A')$.
+  \item Nous mettons à jour $Q(s, A)\leftarrow Q(s, A)+\alpha\left[\gamma\, Q(s', A')-Q(s, A)\right]$,
+        car la récompense est nulle avant l’horizon.
+  \item Nous posons $t\leftarrow t+h$ et nous retournons au premier pas tant que $t<T$.
+\end{enumerate}
+Lorsque $t=T$, l’épisode se termine et nous mettons à jour $Q$ pour l’état terminal
+$s=(W(T), T)$ avec la récompense, où $R=1$ si $W(T)\geq H$ et $R=0$ sinon :
+\begin{equation}
+  Q(s, A)\leftarrow Q(s, A)+\alpha\left[R-Q(s, A)\right].
+\end{equation}
+Nous réinitialisons ensuite l’état à $(W(0), 0)$ pour commencer l’épisode suivant. Après
+$N_{\text{ép}}$ épisodes, la politique obtenue est $\pi(s)=\operatorname*{arg\,max}_A Q(s, A)$,
+et la probabilité maximale d’atteindre l’objectif, notée $V(W(0), 0)$, est estimée par :
+\begin{equation}
+  V(W(0), 0)=\max_A\, Q\left((W(0), 0), A\right).
+  \label{eq:insample}
+\end{equation}
+Das et Varma utilisent $\alpha=0,1$, $\gamma=1$, puisque la récompense n’est versée qu’à
+l’horizon et qu’aucune actualisation n’est nécessaire, $\varepsilon=0,3$ et 105\,000 épisodes.
+Pour vérifier la convergence, ils suivent la somme des carrés des différences entre les tensors
+$Q$ de deux épisodes consécutifs. Cette somme devient très petite et se stabilise vers 50\,000
+épisodes, mais ils en exécutent 55\,000 de plus pour s’assurer de la convergence.
