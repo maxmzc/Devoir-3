@@ -31,7 +31,7 @@ objectifs au lieu de générer un rendement maximal en fonction de l’aversion 
 l’investisseur.
 
 Concrètement, nous utilisons un temps discret avec des périodes de longueur $h=1$ an, et les
-décisions sont prises aux dates $t\in 0, 1, \ldots, T-1$, où $T$ désigne l’horizon. Nous notons
+décisions sont prises aux dates $t\in\{0, 1, \ldots, T-1\}$, où $T$ désigne l’horizon. Nous notons
 $W(t)$ la richesse du portefeuille à la date $t$, $W(0)$ la richesse initiale et $H$ le seuil de
 richesse visé. À chaque date $t<T$, l’investisseur choisit un portefeuille caractérisé par un
 couple $(\mu, \sigma)$, où $\mu$ est le rendement espéré et $\sigma$ l’écart-type du rendement,
@@ -199,7 +199,7 @@ Dans l’état $s$, l’action $A$ est choisie selon une politique dite $\vareps
 probabilité $1-\varepsilon$, nous suivons la politique courante, ce qui correspond à
 l’exploitation. Avec probabilité $\varepsilon$, nous choisissons une action au hasard, ce qui
 correspond à l’exploration. L’exploration est importante, puisqu’elle permet de mieux couvrir
-l’espace des états et de potentiellement découvrir une solution plus optimale.
+l’espace des états et de potentiellement découvrir une meilleure solution.
 
 L’apprentissage TD existe en deux versions. SARSA est sur politique (\emph{on-policy}),
 c’est-à-dire que la politique qui génère les trajectoires est la politique courante, et $A$ et
@@ -214,7 +214,7 @@ Cette propriété est utile pour deux raisons. Premièrement, la politique de co
 conçue pour explorer davantage d’états et d’actions, ce qui améliore les estimations de $Q$.
 Générer les trajectoires avec la politique optimale laisserait des états et des actions
 inexplorés. Deuxièmement, les transitions peuvent être conservées et réutilisées pour améliorer
-les estimations, alors que les méthodes sur politique doivent générer de nouvelles trajectoires
+les estimations (\emph{experience replay}, Mnih et al., 2013), alors que les méthodes sur politique doivent générer de nouvelles trajectoires
 à chaque changement de politique. La figure~\ref{fig:backup} compare les deux mises à jour.
 
 \begin{figure}[H]
@@ -222,14 +222,14 @@ les estimations, alors que les méthodes sur politique doivent générer de nouv
   \includegraphics[width=0.85\textwidth]{backup_ql_sarsa.pdf}
   \caption{Diagrammes de mise à jour du Q-learning et de SARSA (cercle : état ; point : action ;
            en rouge, l’action qui entre dans la cible). Le Q-learning retient la meilleure action
-           en $s'$, SARSA celle qui sera réellement jouée. source: généré avec claude}
+           en $s'$, SARSA celle qui sera réellement jouée. Source : générée avec Claude.}
   \label{fig:backup}
 \end{figure}
 
 Enfin, lorsque les espaces d’états et d’actions sont discrets et de petite taille, nous pouvons
 maintenir une table des valeurs de $Q$, ce qui est l’approche tabulaire. Dans notre problème,
 l’état a deux dimensions, $W(t)$ et $t$, et l’action en a une, les $K$ portefeuilles, donc $Q$
-est un tenseur de dimension trois. 
+est un tenseur d’ordre trois.
 
 \subsection{Description de l’algorithme}
 

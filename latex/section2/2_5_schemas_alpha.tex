@@ -63,15 +63,15 @@ le meilleur et le plus stable pour le Q-learning, aux sections~\ref{sec:etape3} 
 à~\ref{sec:etape7}.
 
 \textbf{Cartes de politique.} La figure~\ref{fig:cartes} montre le portefeuille choisi selon la
-date et la richesse par quatre de ces politiques. Les cases blanches ont un $Q$ nul puisque ce sont des état jamais
-visités ou des objectifs jamais atteints depuis cet état).
+date et la richesse par quatre de ces politiques. Les cases blanches ont un $Q$ nul puisque ce sont des états jamais
+visités ou des états depuis lesquels l’objectif n’a jamais été atteint.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.95\textwidth]{3_cartes_politique.pdf}
   \caption{Portefeuille choisi selon la date et la richesse, après 100\,000 épisodes
            ($\varepsilon=0,3$), pour $\alpha$ constant et $\alpha=\min(\alpha, 1/N(s, A))$. Les
-           tirets marquent l’objectif $H=200$ (noté $G$ dans le code).}
+           tirets marquent l’objectif $H=200$.}
   \label{fig:cartes}
 \end{figure}
 
