@@ -19,10 +19,10 @@ Nous comparons les quatre schémas~\eqref{eq:alpha} ($\varepsilon=0,3$, $\alpha=
     \cmidrule(lr){2-3}\cmidrule(lr){5-6}
     Schéma de $\alpha$ & In-sample & Hors éch. & & In-sample & Hors éch. \\
     \midrule
-    Constant                 & 0,679 & 0,607 & & 0,534 & 0,596 \\
-    Par paquets              & 0,617 & 0,655 & & 0,299 & 0,578 \\
-    $\min(\alpha, 1/k)$      & 0,000 & 0,454 & & 0,000 & 0,490 \\
-    $\min(\alpha, 1/N(s,A))$ & 0,160 & 0,585 & & 0,052 & 0,581 \\
+    Constant                 & 0,708 & 0,627 & & 0,519 & 0,600 \\
+    Par paquets              & 0,621 & 0,641 & & 0,295 & 0,559 \\
+    $\min(\alpha, 1/k)$      & 0,000 & 0,502 & & 0,000 & 0,497 \\
+    $\min(\alpha, 1/N(s,A))$ & 0,142 & 0,611 & & 0,047 & 0,584 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -36,33 +36,35 @@ Nous comparons les quatre schémas~\eqref{eq:alpha} ($\varepsilon=0,3$, $\alpha=
   \label{fig:courbes}
 \end{figure}
 
-\textbf{\boldmath$\alpha$ constant.} L’in-sample du Q-learning atteint 0,73 puis oscille autour
-de 0,70, alors que le succès hors échantillon plafonne vers 0,60 : la politique ne converge pas,
+\textbf{\boldmath$\alpha$ constant.} L’in-sample du Q-learning atteint 0,72 puis oscille autour
+de 0,70, alors que le succès hors échantillon plafonne vers 0,60. La politique ne converge pas,
 et l’écart entre les courbes est le biais de la section~\ref{sec:etape1}. Le succès de SARSA
-oscille entre 0,54 et 0,60 et dépend du moment où l’entraînement s’arrête.
+oscille entre 0,53 et 0,61 et dépend du moment où l’entraînement s’arrête.
 
 \textbf{\boldmath$\alpha$ par paquets.} Le bruit diminuant avec $\alpha$, l’in-sample du
-Q-learning cesse de surestimer (0,617 contre 0,655 hors échantillon), et le succès est de loin le
-meilleur (0,655 contre 0,607 avec $\alpha$ constant).
+Q-learning cesse de surestimer (0,621 contre 0,641 hors échantillon), et le succès est le meilleur,
+mais de peu (0,641 contre 0,627 avec $\alpha$ constant, un écart dans le bruit de l’évaluation).
+Surtout, la courbe se stabilise : à partir de 45\,000 épisodes, le succès reste entre 0,62 et
+0,65, alors qu’il oscille entre 0,57 et 0,63 avec $\alpha$ constant.
 
 \textbf{\boldmath$\min(\alpha, 1/k)$.} L’in-sample reste nul et le succès au niveau du hasard
-(0,454 et 0,490, contre 0,477). Comme $k$ compte les épisodes et non les visites, un couple
+(0,502 et 0,497, contre 0,477). Comme $k$ compte les épisodes et non les visites, un couple
 visité une fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits, et cet écrasement se
-multiplie sur les 10 dates : c’est le « paramètre presque nul » contre lequel l’énoncé met en
+multiplie sur les 10 dates. Il s'agit du « paramètre presque nul » contre lequel l’énoncé met en
 garde.
 
 \textbf{\boldmath$\min(\alpha, 1/N(s, A))$.} Chaque $Q(s, A)$ devient la moyenne de toutes ses
-cibles passées, y compris les cibles nulles du début : les valeurs sont fortement sous-estimées
-(in-sample de 0,160 et 0,052), mais leur classement reste correct (succès de 0,585 et 0,581).
+cibles passées, y compris les cibles nulles du début. Les valeurs sont fortement sous-estimées
+(in-sample de 0,142 et 0,047), mais leur classement reste correct (succès de 0,611 et 0,584).
 
 Pour SARSA, l’in-sample reste toujours sous le succès hors échantillon, et les trois schémas qui
-apprennent donnent des succès voisins (0,578 à 0,596). Nous retenons le schéma par paquets,
-nettement meilleur pour le Q-learning, aux sections~\ref{sec:etape3} et~\ref{sec:etape5}
+apprennent donnent des succès voisins (0,559 à 0,600). Nous retenons le schéma par paquets,
+le meilleur et le plus stable pour le Q-learning, aux sections~\ref{sec:etape3} et~\ref{sec:etape5}
 à~\ref{sec:etape7}.
 
 \textbf{Cartes de politique.} La figure~\ref{fig:cartes} montre le portefeuille choisi selon la
-date et la richesse par quatre de ces politiques ; les cases blanches ont un $Q$ nul (état jamais
-visité, ou objectif jamais atteint depuis cet état).
+date et la richesse par quatre de ces politiques. Les cases blanches ont un $Q$ nul puisque ce sont des état jamais
+visités ou des objectifs jamais atteints depuis cet état).
 
 \begin{figure}[H]
   \centering
@@ -75,16 +77,16 @@ visité, ou objectif jamais atteint depuis cet état).
 
 Les quatre cartes ont la même allure. La zone colorée forme un cône qui part de la richesse
 initiale à la date 0 et s’élargit avec le temps, à mesure que les trajectoires se dispersent. On y
-reconnaît la logique du GBWM : en fin d’horizon, sous la ligne de l’objectif, le rouge domine, car
-un investisseur en retard doit prendre du risque pour espérer l’atteindre ; juste au-dessus, le
+reconnaît la logique du GBWM, soit qu'en fin d’horizon, sous la ligne de l’objectif, le rouge domine, car
+un investisseur en retard doit prendre du risque pour espérer l’atteindre. Juste au-dessus, le
 bleu devient plus fréquent, car il suffit alors de préserver l’acquis. Loin de l’objectif, en haut
-comme en bas du cône, les couleurs se mélangent sans ordre apparent : l’objectif y est presque
+comme en bas du cône, les couleurs se mélangent sans ordre apparent puisque l’objectif y est presque
 acquis ou presque hors d’atteinte, et le choix du portefeuille importe peu.
 
 Cette structure ne se voit toutefois qu’à grande échelle. À l’intérieur du cône, les cartes sont
-rayées : d’un nœud au suivant, la couleur passe souvent du bleu au rouge, alors que deux richesses
+rayées. D’un nœud au suivant, la couleur passe souvent du bleu au rouge, alors que deux richesses
 aussi proches devraient appeler le même portefeuille. Même la case de la date 0, que chaque épisode
 met à jour, n’a pas la même couleur d’une carte à l’autre. Ces rayures sont la trace du bruit
 d’estimation, et elles expliquent que nos politiques ne battent pas le portefeuille risqué
-permanent : celui-ci étant déjà le plus risqué disponible, une politique dynamique ne peut faire
+permanent. Celui-ci étant déjà le plus risqué disponible, une politique dynamique ne peut faire
 mieux qu’en réduisant le risque une fois l’objectif dépassé, comme le fait la DP. 

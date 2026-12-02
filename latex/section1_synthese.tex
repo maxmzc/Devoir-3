@@ -129,7 +129,7 @@ Cet intervalle est découpé en $N=10T+1$ points $W_1<\cdots<W_N$, également es
 logarithmique, soit également espacés sur $[\ln W_{\min}, \ln W_{\max}]$. Par exemple, $T=10$
 donne 101 points. Nous supposons qu’à partir de n’importe quel point, il est possible de passer à
 n’importe quel autre point de la grille à la période suivante, même si la probabilité
-d’atteindre les valeurs extrêmes est très faible : la grille est entièrement connectée. À partir de la dynamique de la richesse, la probabilité de passer du point $W_i$ au
+d’atteindre les valeurs extrêmes est très faible. La grille est ainsi entièrement connectée. À partir de la dynamique de la richesse, la probabilité de passer du point $W_i$ au
 point $W_j$ sous l’action $(\mu, \sigma)$ est :
 \begin{equation}
   \Pr\left[W(t+h)=W_j \mid W(t)=W_i\right]
@@ -138,9 +138,8 @@ point $W_j$ sous l’action $(\mu, \sigma)$ est :
 \end{equation}
 où $\phi$ est la densité de la loi normale centrée réduite. Ces valeurs sont normalisées pour que
 leur somme sur $j$ soit égale à 1, comme dans le code de l’article. Ces probabilités servent
-seulement à générer le prochain état. Elles ne sont jamais utilisées pour trouver la politique
-optimale, un peu comme un joueur de jeu vidéo qui ne connaît pas les règles programmées par le
-concepteur. L’approche est donc sans modèle (\emph{model-free}).
+seulement à générer le prochain état et elles ne sont jamais utilisées pour trouver la politique
+optimale. L’approche est donc sans modèle (\emph{model-free}).
 
 \subsection{Reinforcement Learning et Q-Learning}
 
@@ -230,14 +229,11 @@ les estimations, alors que les méthodes sur politique doivent générer de nouv
 Enfin, lorsque les espaces d’états et d’actions sont discrets et de petite taille, nous pouvons
 maintenir une table des valeurs de $Q$, ce qui est l’approche tabulaire. Dans notre problème,
 l’état a deux dimensions, $W(t)$ et $t$, et l’action en a une, les $K$ portefeuilles, donc $Q$
-est un tenseur de dimension trois. Si les espaces sont continus ou très grands, des
-approximateurs de fonction comme les réseaux de neurones remplacent la table, par exemple avec
-le Q-learning profond (Mnih et al., 2013) ou les gradients de politique. Nous utilisons ici le
-Q-learning tabulaire.
+est un tenseur de dimension trois. 
 
 \subsection{Description de l’algorithme}
 
-Nous résolvons le problème par Q-learning tabulaire. La fonction $Q$ est stockée dans un tenseur
+Nous résolvons le problème par Q-learning. La fonction $Q$ est stockée dans un tenseur
 indexé par la richesse sur la grille $W_1, \ldots, W_N$, par la date $t=0, \ldots, T$ et par
 l’action, soit les $K$ portefeuilles. Nous initialisons $Q(s, A)=0$ pour tous les états et toutes
 les actions, nous fixons la richesse initiale $W(0)$, puis nous répétons les étapes suivantes

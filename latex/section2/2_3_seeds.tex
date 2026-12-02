@@ -17,10 +17,10 @@ $\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,00
     \toprule
     Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ \\
     \midrule
-     50\,000 & In-sample & 0,678 & 0,015 & 0,646 & 0,714 &  0 \\
-     50\,000 & Hors éch. & 0,596 & 0,015 & 0,551 & 0,626 &  0 \\
-    100\,000 & In-sample & 0,705 & 0,019 & 0,666 & 0,754 & 13 \\
-    100\,000 & Hors éch. & 0,604 & 0,013 & 0,571 & 0,628 &  0 \\
+     50\,000 & In-sample & 0,685 & 0,019 & 0,653 & 0,744 &  3 \\
+     50\,000 & Hors éch. & 0,599 & 0,016 & 0,565 & 0,635 &  0 \\
+    100\,000 & In-sample & 0,708 & 0,019 & 0,678 & 0,746 & 16 \\
+    100\,000 & Hors éch. & 0,600 & 0,014 & 0,571 & 0,636 &  0 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -34,12 +34,12 @@ $\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,00
   \label{fig:graines}
 \end{figure}
 
-\textbf{Le 0,72 de l’article est exceptionnel.} À 50\,000 épisodes, aucune seed ne l’atteint
-(maximum 0,714), ce qui appuie l’hypothèse d’une exécution unique et favorable. À 100\,000
-épisodes, 13 seeds sur 50 le dépassent, jusqu’à 0,754.
+\textbf{Le 0,72 de l’article est peu fréquent.} À 50\,000 épisodes, seules 3 seeds sur 50
+l’atteignent (maximum 0,744), ce qui appuie l’hypothèse d’une exécution unique et favorable. À
+100\,000 épisodes, 16 seeds sur 50 le dépassent, jusqu’à 0,746.
 
 \textbf{L’in-sample s’éloigne de la réalité.} Doubler l’entraînement fait monter l’in-sample de
-0,678 à 0,705, mais le succès hors échantillon de 0,8 point seulement (0,596 puis 0,604) : l’écart
-moyen passe de 8,2 à 10,1 points, et aucune des 100 politiques ne réussit aussi bien que son
-in-sample (écart minimal de 4,5 points).
+0,685 à 0,708, mais le succès hors échantillon de 0,1 point seulement (0,599 puis 0,600). L’écart
+moyen passe de 8,6 à 10,8 points, et aucune des 100 politiques ne réussit aussi bien que son
+in-sample (écart minimal de 2,4 points).
 

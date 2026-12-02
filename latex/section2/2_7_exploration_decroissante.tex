@@ -16,17 +16,17 @@ $\varepsilon$ linéairement de 0,3 à 0,05, sans l’éliminer ($\alpha=0,1$ par
     \toprule
     Méthode & $\varepsilon$ final & In-sample & Hors éch. & Hors éch. avec exploration \\
     \midrule
-    QL    & 0,05            & 0,498 & 0,542 & 0,535 \\
-    QL    & 0,30 (constant) & 0,516 & 0,557 & 0,537 \\
-    SARSA & 0,05            & 0,303 & 0,521 & 0,520 \\
-    SARSA & 0,30 (constant) & 0,148 & 0,541 & 0,527 \\
+    QL    & 0,05            & 0,507 & 0,539 & 0,538 \\
+    QL    & 0,30 (constant) & 0,515 & 0,555 & 0,533 \\
+    SARSA & 0,05            & 0,302 & 0,524 & 0,520 \\
+    SARSA & 0,30 (constant) & 0,151 & 0,553 & 0,535 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-La décroissance n’améliore pas le succès hors échantillon, qui baisse même légèrement (1,5 point
-en QL et 2,0 en SARSA, non significatif : test de Welch, $p=0,23$ et $0,20$). Elle double en
-revanche l’in-sample de SARSA (de 0,148 à 0,303), puisque la politique qu’il évalue devient
+La décroissance n’améliore pas le succès hors échantillon, elle le dégrade même : de 1,6 point en
+QL (test de Welch : $p=0,04$) et de 2,9 points en SARSA ($p=0,09$, non significatif), sur trois
+répétitions seulement. Elle double en revanche l’in-sample de SARSA (de 0,151 à 0,302), puisque la politique qu’il évalue devient
 presque greedy. C’est l’effet attendu de la condition GLIE (exploration permanente, mais politique
 greedy à la limite), mais 50\,000 épisodes ne suffisent pas pour que SARSA rejoigne le
 Q-learning.
