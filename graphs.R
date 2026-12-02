@@ -168,7 +168,7 @@ graph_cartes_politique <- function(runs, grid, G, file) {
     par(mar = c(4.2, 0.5, 2.5, 3.5))
     image(1, 1:K, t(1:K), col = cols, axes = FALSE, xlab = "", ylab = "", main = "Portef.")
     axis(4, at = c(1, K), labels = c("1\nprudent", paste0(K, "\nrisqué")), padj = 0.5)
-    mtext("Blanc : Q nul (aucune information).  Tirets : objectif G.", side = 1, outer = TRUE,
+    mtext("Blanc : Q nul (aucune information).  Tirets : objectif H = 200.", side = 1, outer = TRUE,
           line = 0.5, cex = 0.8, col = col_text)
   })
 }

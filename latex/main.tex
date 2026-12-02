@@ -1,7 +1,7 @@
-% Devoir 3 : Goal-based wealth management par Q-learning (MATH60609)
+% Devoir 3 : Goals-Based Wealth Management par Q-learning (MATH60609)
 % Compilation (depuis le dossier latex/) : latexmk -pdf main.tex
-% Figures : copies de ../outputs/*.pdf (produites par main.R) dans figures/, et figures/gbwm_grille_Q.pdf
-% compilée à partir de gbwm_grille_Q.tex (pdflatex gbwm_grille_Q.tex, puis copier le PDF dans figures/).
+% Figures : copies de ../outputs/*.pdf (produites par main.R) dans figures/, et figures/gbwm_grille.pdf
+% compilée à partir de gbwm_grille.tex (pdflatex gbwm_grille.tex, puis copier le PDF dans figures/).
 
 \documentclass[11pt,letterpaper]{article}
 
@@ -36,7 +36,7 @@
   \vspace{4cm}
   {\Large\bfseries DEVOIR 3\par}
   \vspace{1em}
-  {\large\emph{Goal-based wealth management par Q-learning}\par}
+  {\large\emph{Goals-Based Wealth Management par Q-learning}\par}
   \vspace{3cm}
   Par\par
   William Bélisle\par
@@ -80,21 +80,18 @@ Sutton, R. S. et Barto, A. G. (2018). \emph{\NoAutoSpacing{Reinforcement Learnin
 \section*{Utilisation de l’IA}
 \addcontentsline{toc}{section}{Utilisation de l’IA}
 
-\textbf{Claude Code.} Écrire les fonctions standardisées de calcul dans le code à partir des
-codes complétés en classe afin de faciliter la génération des résultats sous plusieurs
-scénarios, par exemple en testant plusieurs seeds ou en comparant SARSA avec le Q-Learning.
-
-\textbf{Claude Code.} Écrire et utiliser les fonctions de supports telles que la génération de
-graphiques, de tableaux, la barre de progression du code.
-
-\textbf{Claude Sonnet 5.5.} Écrire les équations de l’article sous format LaTeX afin de
-facilement les intégrer dans notre résumé de l’approche.
-
-\textbf{Claude Code (Claude Opus 5.5).} Convertir notre rapport sous format Word en LaTeX pour la
-remise du travail. Réviser et compléter la deuxième partie du rapport : vérification des
-chiffres contre les sorties de \texttt{main.R}, rédaction des analyses des sections~\ref{sec:etape4} et~\ref{sec:etape5}
-(schémas du taux d’apprentissage, cartes de politique, entraînement long), calcul des repères
-de la politique aléatoire et des politiques à portefeuille fixe, et rédaction de la conclusion.
+\textbf{Claude (Claude Code, Claude Opus 5.5 et Claude Sonnet 5.5).} Nous avons utilisé Claude
+Code pour écrire les fonctions de calcul à partir des codes complétés en classe, afin de générer
+les résultats sous plusieurs scénarios, par exemple en testant plusieurs seeds ou en comparant
+SARSA au Q-learning. Nous l’avons aussi utilisé pour écrire les fonctions de soutien, soit la
+génération des graphiques et des tableaux ainsi que la barre de progression. Nous avons conçu
+les figures 1 et 2 avec l’aide de Claude. Nous avons également utilisé l’IA pour convertir notre
+rapport de Word à LaTeX et pour transcrire les équations de l’article. Elle nous a servi à
+vérifier les chiffres et les statistiques du rapport contre les sorties de \texttt{main.R},
+ainsi qu’à calculer les repères de la politique aléatoire et des politiques à portefeuille fixe.
+Enfin, nous lui avons demandé une relecture critique du rapport pour en vérifier la cohérence et
+la précision, une révision du français (formulation, grammaire et orthographe) et des
+explications sur certains concepts présentés dans l’article.
 
 % ---- Contribution des équipiers ----
 \section*{Contribution des équipiers}

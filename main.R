@@ -1,15 +1,15 @@
 # Devoir 3 : GBWM par Q-learning et SARSA (Das et Varma, 2020)
 
-# Maximimilien Mazauric 11294064
+# Maximilien Mazauric 11294064
 # William Belisle 11319322
-# Régis Couture 
+# Régis Couture 11359216
 
 # ROUTINE PRINCIPALE : c'est ce fichier qu'il faut exécuter. Il produit les tableaux
 # (console) et les graphiques du rapport (onglet Plots de RStudio et PDF dans outputs/).
 
 # Sous-programmes appelés :
-#   src/functions.R : grille de richesse, apprentissage QL/SARSA, tests hors échantillon, expériences
-#   src/graphs.R    : graphiques
+#   functions.R : grille de richesse, apprentissage QL/SARSA, tests hors échantillon, expériences
+#   graphs.R    : graphiques
 
 # Durée d'exécution : environ 26 min (réglages de l'article, résultats du rapport).
 
