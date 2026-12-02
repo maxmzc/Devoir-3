@@ -55,16 +55,18 @@ legende_bas <- function(...) {
 # une couleur par schéma d'apprentissage ; in-sample V(W0, 0) en tirets,
 # hors échantillon (politique gloutonne) en trait plein.
 graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
-  curves <- do.call(rbind, lapply(runs, `[[`, "curve"))
+  # Toutes les courbes empilées dans un seul tableau
+  curves <- NULL
+  for (run in runs) curves <- rbind(curves, run$curve)
   methods <- unique(curves$method)
   schemes <- unique(curves$schedule)
   ylim <- range(curves$in_sample, curves$oos, dp_benchmark)
-
+  
   affiche_et_enregistre(file, 9, 4.5, function() {
     style_graphique(mfrow = c(1, length(methods)), mar = c(4.2, 4.2, 2.5, 1), oma = c(3, 0, 0, 0))
     for (m in methods) {
       panneau_vide(range(curves$epoch) / 1000, ylim, "Épisodes d'entraînement (milliers)", "Taux de succès",
-                  m, dp_benchmark)
+                   m, dp_benchmark)
       for (j in seq_along(schemes)) {
         d <- curves[curves$method == m & curves$schedule == schemes[j], ]
         lines(d$epoch / 1000, d$oos, col = col_series[j], lwd = 2)
@@ -72,27 +74,37 @@ graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
       }
     }
     legende_bas(legend = c(schedule_labels[schemes], "hors échantillon", "in-sample", "étalon DP"),
-                  col = c(col_series[seq_along(schemes)], col_text, col_text, col_dp),
-                  lty = c(rep(1, length(schemes)), 1, 2, 3), lwd = 2)
+                col = c(col_series[seq_along(schemes)], col_text, col_text, col_dp),
+                lty = c(rep(1, length(schemes)), 1, 2, 3), lwd = 2)
   })
 }
 
 # Graphique 2 : succès hors échantillon selon epsilon, moyenne +/- un écart-type
 # sur les répétitions. Un panneau par valeur de alpha, une couleur par méthode.
 graph_succes_vs_epsilon <- function(results, dp_benchmark, file) {
-  stats <- aggregate(oos_greedy ~ method + epsilon + alpha, results,
-                     function(x) c(mean = mean(x), sd = sd(x)))
-  m <- stats$oos_greedy[, "mean"]
-  s <- stats$oos_greedy[, "sd"]
+  # Moyenne et écart-type des répétitions, pour chaque triplet (alpha, epsilon, méthode)
+  stats <- NULL
+  for (a in sort(unique(results$alpha))) {
+    for (e in sort(unique(results$epsilon))) {
+      for (meth in sort(unique(results$method))) {
+        x <- results$oos_greedy[results$alpha == a & results$epsilon == e & results$method == meth]
+        if (length(x) == 0) next                 # combinaison absente des résultats
+        stats <- rbind(stats, data.frame(method = meth, epsilon = e, alpha = a,
+                                         mean = mean(x), sd = sd(x)))
+      }
+    }
+  }
+  m <- stats$mean
+  s <- stats$sd
   methods <- unique(stats$method)
   ylim <- range(m - s, m + s, dp_benchmark, na.rm = TRUE)
   dodge <- 0.01 * c(-1, 1)                     # décalage horizontal pour ne pas superposer les méthodes
-
+  
   affiche_et_enregistre(file, 9, 4.5, function() {
     style_graphique(mfrow = c(1, length(unique(stats$alpha))), mar = c(4.2, 4.2, 2.5, 1), oma = c(2, 0, 0, 0))
     for (a in unique(stats$alpha)) {
       panneau_vide(range(stats$epsilon) + c(-0.05, 0.05), ylim, expression("Exploration " * epsilon),
-                  "Taux de succès hors échantillon", paste("alpha initial =", a), dp_benchmark)
+                   "Taux de succès hors échantillon", paste("alpha initial =", a), dp_benchmark)
       for (j in seq_along(methods)) {
         k <- stats$alpha == a & stats$method == methods[j]
         x <- stats$epsilon[k] + dodge[j]
@@ -104,7 +116,7 @@ graph_succes_vs_epsilon <- function(results, dp_benchmark, file) {
       }
     }
     legende_bas(legend = c(methods, "étalon DP"), col = c(col_series[seq_along(methods)], col_dp),
-                  lty = c(rep(NA, length(methods)), 3), pch = c(rep(19, length(methods)), NA), lwd = 1.5)
+                lty = c(rep(NA, length(methods)), 3), pch = c(rep(19, length(methods)), NA), lwd = 1.5)
   })
 }
 
@@ -115,17 +127,33 @@ graph_cartes_politique <- function(runs, grid, G, file) {
   horizon <- grid$horizon
   K <- dim(grid$ctpm)[3]
   cols <- colorRampPalette(c("#2a78d6", "#d9d6cf", "#e34948"))(K)
-
-  policies <- lapply(runs, function(run) {
-    Q <- run$Q[, 1:horizon, ]                  # dates de décision 0 à horizon - 1
-    policy <- apply(Q, c(1, 2), which.max)
-    policy[apply(Q, c(1, 2), max) == 0] <- NA
-    policy
-  })
-  # Même plage de richesse pour tous les panneaux : celle où au moins un Q est informatif
-  informative <- range(which(rowSums(!is.na(do.call(cbind, policies))) > 0))
-  rows <- informative[1]:informative[2]
-
+  
+  # policies[[r]][i, t] = portefeuille choisi par le run r au noeud de richesse i à la date t
+  # (NA si tous les Q y valent 0 : aucune information). Dates de décision 0 à horizon - 1.
+  n_w <- length(grid$W)
+  policies <- list()
+  for (r in seq_along(runs)) {
+    Q <- runs[[r]]$Q
+    policy <- matrix(NA, nrow = n_w, ncol = horizon)
+    for (i in 1:n_w) {
+      for (t in 1:horizon) {
+        q <- Q[i, t, ]
+        if (max(q) != 0) policy[i, t] <- which.max(q)
+      }
+    }
+    policies[[r]] <- policy
+  }
+  
+  # Même plage de richesse pour tous les panneaux : les noeuds où au moins un run
+  # a une politique informative (au moins une date non NA).
+  informatif <- rep(FALSE, n_w)
+  for (policy in policies) {
+    for (i in 1:n_w) {
+      if (any(!is.na(policy[i, ]))) informatif[i] <- TRUE
+    }
+  }
+  rows <- min(which(informatif)):max(which(informatif))
+  
   affiche_et_enregistre(file, 9, 8, function() {
     layout(cbind(matrix(seq_along(runs), ncol = 2, byrow = TRUE), length(runs) + 1),
            widths = c(1, 1, 0.25))
@@ -164,7 +192,7 @@ graph_distribution_graines <- function(results, dp_benchmark, file) {
   affiche_et_enregistre(file, 7, 4.5, function() {
     style_graphique(mar = c(4.8, 4.2, 1, 1))                         # un peu plus de place pour 2 lignes
     panneau_vide(c(0.5, length(groups) + 0.5), ylim, "", "Taux de succès", "", dp_benchmark,
-                x_axis = FALSE)                             
+                 x_axis = FALSE)                             
     boxplot(groups, at = at, add = TRUE, col = adjustcolor(cols, 0.25), border = cols,
             outline = FALSE, axes = FALSE, boxwex = 0.5)
     stripchart(groups, at = at, add = TRUE, vertical = TRUE, method = "jitter", jitter = 0.08,

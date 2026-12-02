@@ -10,20 +10,23 @@
 #   start_ctpm : start_ctpm[, k] = idem, depuis la richesse initiale exacte w0 (hors grille)
 #   start_idx  : noeud le plus proche de w0 (ligne de Q utilisée pour la date 0)
 #   horizon    : nombre d'années
+
+
+
 GBWM_grille <- function(w0, G, horizon, mu_vals, sig_vals, n_w, n_sd = 3) {
   # Bornes : +/- n_sd écarts-types autour des portefeuilles extrêmes
   sig <- max(sig_vals)
   w_max <- w0 * exp((max(mu_vals) - 0.5 * sig^2) * horizon + n_sd * sig * sqrt(horizon))
   w_min <- w0 * exp((min(mu_vals) - 0.5 * sig^2) * horizon - n_sd * sig * sqrt(horizon))
   lnW <- seq(log(w_min), log(w_max), length.out = n_w)
-
+  
   # Décalage : ln(G) placé au milieu des deux noeuds qui l'entourent
   lnG <- log(G)
   iG <- which.min(abs(lnW - lnG))
   pair <- if (abs(lnW[iG + 1] - lnG) > abs(lnW[iG - 1] - lnG)) c(iG - 1, iG) else c(iG, iG + 1)
   milieu <- lnW[pair[1]] + (lnW[pair[2]] - lnW[pair[1]]) / 2
   W <- exp(lnW - (milieu - lnG))
-
+  
   # Probabilités de transition sur un an (densité normale du log-rendement, normalisée)
   # puis cumulées ; depuis w0 (hors grille) calculées à part.
   n_pf <- length(mu_vals)
@@ -37,36 +40,40 @@ GBWM_grille <- function(w0, G, horizon, mu_vals, sig_vals, n_w, n_sd = 3) {
     for (i in 1:n_w) ctpm[i, , k] <- cumul(W[i], mu_vals[k], sig_vals[k])
     start_ctpm[, k] <- cumul(w0, mu_vals[k], sig_vals[k])
   }
-
+  
   list(W = W, ctpm = ctpm, start_ctpm = start_ctpm, start_idx = which.min(abs(W - w0)),
        horizon = horizon)
 }
 
+
+
+
 # Tire le noeud de richesse suivant (l'"environnement", inconnu de l'agent),
 # par inversion de la fonction de répartition discrète, comme dans le code du cours.
 GBWM_etat_suivant <- function(grid, idx, t, a) {
+  # À la date 0 on part de w0 exactement (hors grille), d'où la table de départ à part.
   cum_p <- if (t == 1) grid$start_ctpm[, a] else grid$ctpm[idx, , a]
+  # On tire u ~ U(0, 1) et on compte combien de probabilités cumulées sont sous u :
+  # le noeud suivant est le premier dont la probabilité cumulée dépasse u.
+  # Exemple : cum_p = (0.2, 0.7, 1) et u = 0.5 -> une seule valeur sous u -> noeud 2.
   sum(cum_p < runif(1)) + 1
 }
 
-# Évalue `code` avec la graine `seed`, puis rétablit l'état du générateur aléatoire :
-# les tirages hors échantillon ne perturbent pas la suite des entraînements.
-# seed = NULL : aucun effet (on continue la suite aléatoire courante).
-avec_graine <- function(seed, code) {
-  if (is.null(seed)) return(code)
-  old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
-  on.exit(if (!is.null(old)) assign(".Random.seed", old, envir = globalenv()))
-  set.seed(seed)
-  code                                           # évalué ici (évaluation paresseuse de R)
-}
+
+
 
 # Politique epsilon-greedy : action au hasard avec probabilité epsilon, sinon
 # l'action de Q maximal (égalités brisées au hasard). q = Q[idx, t, ].
 action_epsilon_greedy <- function(q, epsilon) {
-  if (runif(1) < epsilon) return(sample.int(length(q), 1))
+  if (runif(1) < epsilon) return(sample.int(length(q), 1))   # exploration
+  # Exploitation. S'il y a plusieurs meilleures actions (fréquent au début, quand Q vaut
+  # partout q0), on en choisit une au hasard plutôt que toujours la première.
   best <- which(q == max(q))
   best[sample.int(length(best), 1)]
 }
+
+
+
 
 # Taux d'apprentissage selon le schéma choisi (alpha = valeur initiale) :
 #   "constant" : alpha, comme dans l'article
@@ -81,6 +88,9 @@ taux_apprentissage <- function(schedule, alpha, epoch, epochs, n_visits) {
          "1/N"      = min(alpha, 1 / n_visits))
 }
 
+
+
+
 # Apprentissage de la table Q par épisodes simulés.
 #   method      : "QL" (cible = max_a' Q(s', a'), off-policy)
 #                 ou "SARSA" (cible = Q(s', a') avec a' l'action réellement jouée, on-policy)
@@ -93,35 +103,50 @@ taux_apprentissage <- function(schedule, alpha, epoch, epochs, n_visits) {
 #                 avec la graine oos_seed : mêmes trajectoires à chaque point de contrôle).
 # Retourne list(Q, curve), curve étant NULL sans points de contrôle.
 GBWM_apprentissage <- function(grid, G, epochs, epsilon, alpha, method = "QL", schedule = "constant",
-                  epsilon_min = epsilon, q0 = 0, checkpoint_every = NULL, n_sim = 2000,
-                  oos_seed = NULL) {
+                               epsilon_min = epsilon, q0 = 0, checkpoint_every = NULL, n_sim = 2000,
+                               oos_seed = NULL) {
   horizon <- grid$horizon
+  # Q[i, t, k] = probabilité estimée d'atteindre G si l'on est au noeud de richesse i
+  # à la date t, qu'on choisit le portefeuille k, puis qu'on joue au mieux ensuite.
+  # Dimensions : noeuds de richesse x dates (0 à T) x portefeuilles.
   Q <- array(q0, dim = c(length(grid$W), horizon + 1, dim(grid$ctpm)[3]))
   N <- array(0, dim = dim(Q))                  # visites de chaque (état, action)
   curve <- NULL
-
+  
+  # Un épisode = une trajectoire simulée de la date 0 à T (10 ans d'investissement).
   for (epoch in 1:epochs) {
+    # Exploration de l'épisode : passe linéairement de epsilon à epsilon_min
+    # (identiques par défaut, donc constante).
     eps <- epsilon + (epsilon_min - epsilon) * epoch / epochs
-    idx <- grid$start_idx
+    idx <- grid$start_idx                      # on part toujours de w0
     a <- action_epsilon_greedy(Q[idx, 1, ], eps)
-
+    
     for (t in 1:horizon) {
+      # L'agent applique le portefeuille a pendant un an ; le marché décide de la richesse obtenue.
       idx1 <- GBWM_etat_suivant(grid, idx, t, a)
       a1 <- action_epsilon_greedy(Q[idx1, t + 1, ], eps)  # action jouée en s'
+      # Seule différence entre les deux méthodes : la valeur visée pour la date suivante.
+      #   QL    : la meilleure action possible en s' (même si on ne la jouera pas)
+      #   SARSA : l'action a1 qui sera réellement jouée (exploration comprise)
       target <- if (method == "SARSA") Q[idx1, t + 1, a1] else max(Q[idx1, t + 1, ])
       N[idx, t, a] <- N[idx, t, a] + 1
       rate <- taux_apprentissage(schedule, alpha, epoch, epochs, N[idx, t, a])
-      Q[idx, t, a] <- Q[idx, t, a] + rate * (target - Q[idx, t, a])  # récompense nulle avant T
-      idx <- idx1
+      # Mise à jour : on rapproche Q de la cible d'une fraction `rate` de l'écart.
+      # Il n'y a pas de récompense avant la fin, donc la cible ne contient que Q à t + 1.
+      Q[idx, t, a] <- Q[idx, t, a] + rate * (target - Q[idx, t, a])
+      idx <- idx1                              # on avance d'un an
       a <- a1
     }
-
-    # Date finale : récompense 1 si l'objectif est atteint, 0 sinon (toutes les actions)
+    
+    # Date finale : récompense 1 si l'objectif est atteint, 0 sinon. Le choix du portefeuille
+    # n'a plus d'effet à T, donc toutes les actions reçoivent la même mise à jour.
+    # C'est d'ici que l'information « succès / échec » remonte, épisode après épisode, vers t = 0.
     reward <- grid$W[idx] >= G
     N[idx, horizon + 1, ] <- N[idx, horizon + 1, ] + 1
     rate <- taux_apprentissage(schedule, alpha, epoch, epochs, N[idx, horizon + 1, 1])
     Q[idx, horizon + 1, ] <- Q[idx, horizon + 1, ] + rate * (reward - Q[idx, horizon + 1, ])
-
+    
+    # Point de contrôle (courbes d'apprentissage) : on mesure la politique actuelle sans l'arrêter.
     if (!is.null(checkpoint_every) && epoch %% checkpoint_every == 0)
       curve <- rbind(curve, data.frame(epoch,
                                        in_sample = max(Q[grid$start_idx, 1, ]),
@@ -130,27 +155,49 @@ GBWM_apprentissage <- function(grid, G, epochs, epsilon, alpha, method = "QL", s
   list(Q = Q, curve = curve)
 }
 
+
+
+
 # Taux de succès hors échantillon : Q est figée, on simule n_sim nouvelles
 # trajectoires en suivant la politique (epsilon = 0 : politique gloutonne pure).
 # seed : graine propre aux tests hors échantillon (différente de celle de
 # l'entraînement). Avec la même graine, toutes les politiques sont évaluées sur
 # les mêmes nombres aléatoires, ce qui rend leurs écarts plus faciles à comparer.
+# Le générateur aléatoire est remis dans son état d'avant à la fin : le test ne change
+# donc pas les nombres aléatoires que verront les entraînements suivants.
+# seed = NULL : pas de graine propre, on continue la suite aléatoire courante.
 GBWM_succes_hors_echantillon <- function(Q, grid, G, n_sim, epsilon = 0, seed = NULL) {
-  avec_graine(seed, {
-    success <- logical(n_sim)
-    for (s in 1:n_sim) {
-      idx <- grid$start_idx
-      for (t in 1:grid$horizon) idx <- GBWM_etat_suivant(grid, idx, t, action_epsilon_greedy(Q[idx, t, ], epsilon))
-      success[s] <- grid$W[idx] >= G
+  # Mémoriser l'état du générateur (.Random.seed existe car main.R appelle set.seed au début)
+  if (!is.null(seed)) {
+    etat_generateur <- get(".Random.seed", envir = globalenv())
+    set.seed(seed)
+  }
+  
+  success <- logical(n_sim)
+  for (s in 1:n_sim) {
+    idx <- grid$start_idx
+    # Chaque année : choisir le portefeuille d'après Q, puis tirer la richesse de l'année suivante.
+    # Q n'est jamais modifiée ici : on teste la politique, on n'apprend plus.
+    for (t in 1:grid$horizon) {
+      a <- action_epsilon_greedy(Q[idx, t, ], epsilon)
+      idx <- GBWM_etat_suivant(grid, idx, t, a)
     }
-    mean(success)
-  })
+    success[s] <- grid$W[idx] >= G
+  }
+  
+  # Remettre le générateur dans l'état mémorisé
+  if (!is.null(seed)) assign(".Random.seed", etat_generateur, envir = globalenv())
+  
+  mean(success)                                  # proportion de trajectoires qui atteignent G
 }
+
+
+
 
 # Tableau des configurations à tester : toutes les combinaisons des valeurs données,
 # les autres paramètres prenant leur valeur par défaut. rep = numéro de répétition.
 GBWM_configurations <- function(method = "QL", epsilon = 0.3, alpha = 0.1, schedule = "constant",
-                       epsilon_min = NA, q0 = 0, epochs = 50000L, rep = 1) {
+                                epsilon_min = NA, q0 = 0, epochs = 50000L, rep = 1) {
   cases <- expand.grid(method = method, epsilon = epsilon, alpha = alpha, schedule = schedule,
                        epsilon_min = epsilon_min, q0 = q0, epochs = epochs, rep = rep,
                        stringsAsFactors = FALSE)
@@ -159,11 +206,17 @@ GBWM_configurations <- function(method = "QL", epsilon = 0.3, alpha = 0.1, sched
   cases
 }
 
+
+
+
 # Entraîne la politique décrite par une ligne de GBWM_configurations().
 GBWM_apprentissage_config <- function(case, grid, G, checkpoint_every = NULL, n_sim = 2000, oos_seed = NULL) {
   GBWM_apprentissage(grid, G, case$epochs, case$epsilon, case$alpha, case$method, case$schedule,
-        case$epsilon_min, case$q0, checkpoint_every, n_sim, oos_seed)
+                     case$epsilon_min, case$q0, checkpoint_every, n_sim, oos_seed)
 }
+
+
+
 
 # ---- Affichage de la progression ----
 
@@ -181,7 +234,7 @@ debut_etape <- function(title) {
 # "Méthode : QL  |  epsilon : 0.30  |  alpha : 0.10 (paquets)  |  Q initial : 0  |  Épisodes : 50K  |  Répétition : 2"
 description_config <- function(case) {
   eps <- if (case$epsilon_min == case$epsilon) sprintf("%.2f", case$epsilon)
-         else sprintf("%.2f -> %.2f", case$epsilon, case$epsilon_min)
+  else sprintf("%.2f -> %.2f", case$epsilon, case$epsilon_min)
   sprintf("Méthode : %s  |  epsilon : %s  |  alpha : %.2f (%s)  |  Q initial : %g  |  Épisodes : %gK  |  Répétition : %d",
           case$method, eps, case$alpha, case$schedule, case$q0, case$epochs / 1000, case$rep)
 }
@@ -228,35 +281,80 @@ fin_config <- function(i, n, t0) {
 # Les deux évaluations hors échantillon utilisent la graine oos_seed (mêmes
 # nombres aléatoires pour toutes les politiques et les deux modes).
 GBWM_experiences <- function(cases, grid, G, n_sim, oos_seed = NULL) {
-  rows <- lapply(seq_len(nrow(cases)), function(i) {
+  n <- nrow(cases)
+  results <- NULL                              # on y empile une ligne par configuration
+  
+  for (i in 1:n) {
     case <- cases[i, ]
-    t0 <- debut_config(i, nrow(cases), case)
+    t0 <- debut_config(i, n, case)
+    
+    # 1) Entraîner la politique
     Q <- GBWM_apprentissage_config(case, grid, G)$Q
+    
+    # 2) La tester sur de nouvelles trajectoires, sans puis avec exploration
     oos <- GBWM_succes_hors_echantillon(Q, grid, G, n_sim, seed = oos_seed)
-    row <- cbind(case,
-                 in_sample   = max(Q[grid$start_idx, 1, ]),
-                 oos_greedy  = oos,
-                 oos_se      = sqrt(oos * (1 - oos) / n_sim),
-                 oos_explore = GBWM_succes_hors_echantillon(Q, grid, G, n_sim, case$epsilon_min, seed = oos_seed))
-    row$time_s <- fin_config(i, nrow(cases), t0)
-    row
-  })
-  do.call(rbind, rows)
+    oos_explore <- GBWM_succes_hors_echantillon(Q, grid, G, n_sim, case$epsilon_min, seed = oos_seed)
+    
+    # 3) Ajouter les mesures à la ligne de la configuration, puis l'empiler
+    row <- case
+    row$in_sample   <- max(Q[grid$start_idx, 1, ])
+    row$oos_greedy  <- oos
+    row$oos_se      <- sqrt(oos * (1 - oos) / n_sim)
+    row$oos_explore <- oos_explore
+    row$time_s      <- fin_config(i, n, t0)
+    results <- rbind(results, row)
+  }
+  results
+}
+
+# Étiquette de groupe de chaque ligne de `results` : les valeurs des colonnes `by`
+# collées avec des virgules. Exemple avec by = c("epsilon", "epochs") : "0.3, 50000".
+# Deux lignes ont la même étiquette si elles ont les mêmes valeurs dans ces colonnes.
+etiquette_groupe <- function(results, by) {
+  label <- NULL
+  for (col in by) {
+    valeurs <- format(results[[col]], scientific = FALSE, trim = TRUE)
+    if (is.null(label)) label <- valeurs else label <- paste(label, valeurs, sep = ", ")
+  }
+  label
 }
 
 # Moyennes des taux de succès par groupe de configurations (moyenne sur les répétitions).
+# Exemple : by = c("method", "epsilon") -> une ligne par couple (méthode, epsilon).
 moyennes_par_groupe <- function(results, by) {
-  aggregate(results[c("in_sample", "oos_greedy", "oos_explore", "time_s")], results[by], mean)
+  mesures <- c("in_sample", "oos_greedy", "oos_explore", "time_s")
+  label <- etiquette_groupe(results, by)
+  
+  tableau <- NULL
+  for (g in unique(label)) {
+    d <- results[label == g, ]                 # toutes les répétitions de ce groupe
+    ligne <- d[1, by, drop = FALSE]            # les valeurs qui définissent le groupe
+    for (m in mesures) ligne[[m]] <- mean(d[[m]])
+    tableau <- rbind(tableau, ligne)
+  }
+  
+  # Tri des lignes : par la dernière colonne de `by`, puis l'avant-dernière, etc.
+  # (on trie d'abord par la première colonne ; chaque tri suivant garde l'ordre
+  # précédent en cas d'égalité, donc c'est le dernier tri qui compte le plus).
+  for (col in by) tableau <- tableau[order(tableau[[col]]), ]
+  rownames(tableau) <- NULL
+  tableau
 }
 
-# Statistiques sur les graines : une ligne par nombre d'épisodes et par mesure.
+# Statistiques sur les graines : pour chaque nombre d'épisodes, une ligne pour
+# l'in-sample et une ligne pour le hors échantillon.
 resume_graines <- function(results) {
-  do.call(rbind, lapply(split(results, results$epochs), function(d) {
-    values <- list("in-sample" = d$in_sample, "hors éch." = d$oos_greedy)
-    data.frame(epochs = d$epochs[1], measure = names(values),
-               mean = sapply(values, mean), sd = sapply(values, sd),
-               min = sapply(values, min), max = sapply(values, max), time_s = mean(d$time_s))
-  }))
+  tableau <- NULL
+  for (e in sort(unique(results$epochs))) {
+    d <- results[results$epochs == e, ]        # toutes les graines pour ce nombre d'épisodes
+    for (mesure in c("in-sample", "hors éch.")) {
+      if (mesure == "in-sample") x <- d$in_sample else x <- d$oos_greedy
+      tableau <- rbind(tableau, data.frame(epochs = e, measure = mesure,
+                                           mean = mean(x), sd = sd(x), min = min(x), max = max(x),
+                                           time_s = mean(d$time_s)))
+    }
+  }
+  tableau
 }
 
 # Corrélation de Pearson entre la mesure in-sample V(W0, 0) et le succès hors échantillon
@@ -264,32 +362,45 @@ resume_graines <- function(results) {
 # Retourne n, r, son intervalle de confiance à 95 % et la p-valeur du test r = 0.
 # Une corrélation faible signifie que l'in-sample ne permet pas de classer les politiques.
 correlation_in_oos <- function(results, by = NULL) {
-  label <- if (is.null(by)) rep("toutes", nrow(results))
-           else do.call(paste, c(lapply(results[by], format, scientific = FALSE, trim = TRUE), sep = ", "))
-  groups <- split(results, factor(label, levels = unique(label)))
-  do.call(rbind, lapply(names(groups), function(g) {
-    test <- cor.test(groups[[g]]$in_sample, groups[[g]]$oos_greedy)
-    data.frame(groupe = g, n = nrow(groups[[g]]), r = unname(test$estimate),
-               ci_low = test$conf.int[1], ci_high = test$conf.int[2], p_value = test$p.value)
-  }))
+  # Sans `by`, toutes les lignes forment un seul groupe nommé "toutes".
+  if (is.null(by)) label <- rep("toutes", nrow(results)) else label <- etiquette_groupe(results, by)
+  
+  tableau <- NULL
+  for (g in unique(label)) {
+    d <- results[label == g, ]
+    test <- cor.test(d$in_sample, d$oos_greedy)
+    tableau <- rbind(tableau, data.frame(groupe = g, n = nrow(d), r = unname(test$estimate),
+                                         ci_low = test$conf.int[1], ci_high = test$conf.int[2],
+                                         p_value = test$p.value))
+  }
+  tableau
 }
 
 # Courbes d'apprentissage : entraîne une politique par ligne de `cases` avec
 # points de contrôle. Retourne une liste de runs (Q, curve) ; curve$time_s est le
 # temps de calcul total du run (entraînement + évaluations aux points de contrôle).
 GBWM_courbes_apprentissage <- function(cases, grid, G, checkpoint_every, n_sim, oos_seed = NULL) {
-  lapply(seq_len(nrow(cases)), function(i) {
-    t0 <- debut_config(i, nrow(cases), cases[i, ])
+  n <- nrow(cases)
+  runs <- list()
+  for (i in 1:n) {
+    t0 <- debut_config(i, n, cases[i, ])
     run <- GBWM_apprentissage_config(cases[i, ], grid, G, checkpoint_every, n_sim, oos_seed)
+    # On recopie la configuration sur chaque point de la courbe (pour savoir de quel run il s'agit).
     run$curve <- cbind(cases[i, ], run$curve, row.names = NULL)
-    run$curve$time_s <- fin_config(i, nrow(cases), t0)
-    run
-  })
+    run$curve$time_s <- fin_config(i, n, t0)
+    runs[[i]] <- run
+  }
+  runs
 }
 
 # Dernier point de contrôle de chaque courbe d'apprentissage (valeurs finales).
 valeurs_finales <- function(runs) {
-  do.call(rbind, lapply(runs, function(run) tail(run$curve, 1)))
+  tableau <- NULL
+  for (run in runs) {
+    derniere_ligne <- run$curve[nrow(run$curve), ]
+    tableau <- rbind(tableau, derniere_ligne)
+  }
+  tableau
 }
 
 # ---- Affichage des tableaux ----
@@ -307,8 +418,9 @@ column_labels <- c(method = "Méthode", epsilon = "epsilon", epsilon_min = "epsi
 # Affiche un tableau avec titre, colonnes renommées et nombres arrondis à 3 décimales.
 affiche_tableau <- function(df, title) {
   cat("\n", title, "\n", strrep("-", nchar(title)), "\n", sep = "")
-  num <- vapply(df, is.double, logical(1))
-  df[num] <- lapply(df[num], round, 3)
+  for (col in names(df)) {
+    if (is.double(df[[col]])) df[[col]] <- round(df[[col]], 3)   # colonnes texte et entières : inchangées
+  }
   names(df) <- column_labels[names(df)]
   print(df, row.names = FALSE)
 }
