@@ -11,16 +11,16 @@ $\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,00
 \begin{table}[H]
   \centering\small
   \caption{Réglages de l’article sur 50 seeds (QL, $\varepsilon=0,3$, $\alpha=0,1$ constant).
-           Dernière colonne : nombre de seeds dont la valeur dépasse le 0,72 de l’article.}
+           $>0,72$ : nombre de seeds dont la valeur dépasse le 0,72 de l’article. Temps moyen par seed.}
   \label{tab:graines}
-  \begin{tabular}{rlccccc}
+  \begin{tabular}{rlcccccr}
     \toprule
-    Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ \\
+    Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ & Temps (s) \\
     \midrule
-     50\,000 & In-sample & 0,685 & 0,019 & 0,653 & 0,744 &  3 \\
-     50\,000 & Hors éch. & 0,599 & 0,016 & 0,565 & 0,635 &  0 \\
-    100\,000 & In-sample & 0,708 & 0,019 & 0,678 & 0,746 & 16 \\
-    100\,000 & Hors éch. & 0,600 & 0,014 & 0,571 & 0,636 &  0 \\
+     50\,000 & In-sample & 0,685 & 0,019 & 0,652 & 0,744 &  3 & 4,0 \\
+     50\,000 & Hors éch. & 0,599 & 0,016 & 0,565 & 0,635 &  0 & 4,0 \\
+    100\,000 & In-sample & 0,708 & 0,019 & 0,678 & 0,746 & 16 & 7,4 \\
+    100\,000 & Hors éch. & 0,600 & 0,014 & 0,571 & 0,636 &  0 & 7,4 \\
     \bottomrule
   \end{tabular}
 \end{table}

@@ -16,6 +16,11 @@
 
 rm(list = ls())
 
+
+# installation et load de la seule librairie utilisé -> 'here'
+install.packages("here")
+library("here")
+
 source(file.path("functions.R"))
 source(file.path("graphs.R"))
 

@@ -19,9 +19,9 @@ Nous comparons les quatre schémas~\eqref{eq:alpha} ($\varepsilon=0,3$, $\alpha=
     \cmidrule(lr){2-3}\cmidrule(lr){5-6}
     Schéma de $\alpha$ & In-sample & Hors éch. & & In-sample & Hors éch. \\
     \midrule
-    Constant                 & 0,708 & 0,627 & & 0,519 & 0,600 \\
-    Par paquets              & 0,621 & 0,641 & & 0,295 & 0,559 \\
-    $\min(\alpha, 1/k)$      & 0,000 & 0,502 & & 0,000 & 0,497 \\
+    Constant                 & 0,708 & 0,626 & & 0,519 & 0,600 \\
+    Par paquets              & 0,621 & 0,641 & & 0,295 & 0,558 \\
+    $\min(\alpha, 1/k)$      & 0,000 & 0,501 & & 0,000 & 0,496 \\
     $\min(\alpha, 1/N(s,A))$ & 0,142 & 0,611 & & 0,047 & 0,584 \\
     \bottomrule
   \end{tabular}
@@ -43,12 +43,12 @@ oscille entre 0,53 et 0,61 et dépend du moment où l’entraînement s’arrêt
 
 \textbf{\boldmath$\alpha$ par paquets.} Le bruit diminuant avec $\alpha$, l’in-sample du
 Q-learning cesse de surestimer (0,621 contre 0,641 hors échantillon), et le succès est le meilleur,
-mais de peu (0,641 contre 0,627 avec $\alpha$ constant, un écart dans le bruit de l’évaluation).
+mais de peu (0,641 contre 0,626 avec $\alpha$ constant, un écart dans le bruit de l’évaluation).
 Surtout, la courbe se stabilise : à partir de 45\,000 épisodes, le succès reste entre 0,62 et
 0,65, alors qu’il oscille entre 0,57 et 0,63 avec $\alpha$ constant.
 
 \textbf{\boldmath$\min(\alpha, 1/k)$.} L’in-sample reste nul et le succès au niveau du hasard
-(0,502 et 0,497, contre 0,477). Comme $k$ compte les épisodes et non les visites, un couple
+(0,501 et 0,496, contre 0,477). Comme $k$ compte les épisodes et non les visites, un couple
 visité une fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits, et cet écrasement se
 multiplie sur les 10 dates. Il s'agit du « paramètre presque nul » contre lequel l’énoncé met en
 garde.
@@ -58,7 +58,7 @@ cibles passées, y compris les cibles nulles du début. Les valeurs sont forteme
 (in-sample de 0,142 et 0,047), mais leur classement reste correct (succès de 0,611 et 0,584).
 
 Pour SARSA, l’in-sample reste toujours sous le succès hors échantillon, et les trois schémas qui
-apprennent donnent des succès voisins (0,559 à 0,600). Nous retenons le schéma par paquets,
+apprennent donnent des succès voisins (0,558 à 0,600). Nous retenons le schéma par paquets,
 le meilleur et le plus stable pour le Q-learning, aux sections~\ref{sec:etape3} et~\ref{sec:etape5}
 à~\ref{sec:etape7}.
 

@@ -10,9 +10,7 @@ d’exploration et d’apprentissage.
 La réplication confirme d’abord que la mesure in-sample ne permet pas d’évaluer une politique.
 Nos valeurs sont du même ordre que celles de l’article, mais, avec un taux d’apprentissage
 constant, $V(W(0), 0)$ demeure une estimation bruitée, biaisée vers le haut par l’opérateur de
-maximisation au point de dépasser l’optimum de la programmation dynamique (jusqu’à 0,735), et
-faiblement corrélée au succès réel des politiques ($r=0,21$ entre les lignes du tableau 1, de 0,32 à
-0,46 entre seeds). Le 0,72 rapporté par l’article à 50\,000 épisodes n’est d’ailleurs atteint que par
+maximisation au point de dépasser l’optimum de la programmation dynamique (jusqu’à 0,735). Le 0,72 rapporté par l’article à 50\,000 épisodes n’est d’ailleurs atteint que par
 3 de nos 50 exécutions, ce qui suggère un résultat unique et favorable. Évaluées hors échantillon, sans exploration, les politiques
 obtenues avec les réglages de l’article réussissent environ 60\,\% du temps, soit quelque
 12 points sous l’étalon.
@@ -21,12 +19,12 @@ La comparaison des deux méthodes est conforme à la théorie. En estimant la va
 politique $\varepsilon$-greedy effectivement suivie plutôt que $Q^*$, SARSA produit une mesure
 in-sample plus faible, qui n’est pas comparable à l’étalon. Hors échantillon, il se révèle
 légèrement inférieur au Q-learning, qui l’emporte dans 16 paires d’exécutions sur 18 ainsi
-qu’après 500\,000 épisodes (0,685 contre 0,665).
+qu’après 500\,000 épisodes (0,684 contre 0,664).
 
 Le taux d’apprentissage apparaît comme le paramètre déterminant. Il empêche la
 convergence lorsqu'il est constant, il s’annule avant que la récompense ne remonte les dix dates avec $1/k$ et
 il conduit à une forte sous-estimation des valeurs avec $1/N$. Le schéma par paquets offre le meilleur
-compromis. Après 500\,000 épisodes, le Q-learning atteint un taux de succès de 0,685, à 3,5 points
+compromis. Après 500\,000 épisodes, le Q-learning atteint un taux de succès de 0,684, à 3,6 points
 de l’étalon, conformément à l’ordre de grandeur anticipé par l’énoncé. L’effet de l’exploration
 dépend quant à lui du taux d’apprentissage. Il est marqué lorsque $\alpha$ est faible
 (8 points entre $\varepsilon=0,1$ et $\varepsilon=0,5$ avec $\alpha=0,1$), mais faible
@@ -35,7 +33,7 @@ outre d’obtenir une exploration équivalente avec un $\varepsilon$ plus faible
 
 Ces résultats appellent toutefois deux réserves. D’une part, une règle statique triviale,
 consistant à détenir en permanence le portefeuille le plus risqué, atteint déjà 0,690, de sorte
-que notre meilleure politique apprise (0,685) ne fait au mieux que l’égaler. Dans cet exemple, la valeur ajoutée
+que notre meilleure politique apprise (0,684) ne fait au mieux que l’égaler. Dans cet exemple, la valeur ajoutée
 d’une politique dynamique repose sur de faibles écarts entre portefeuilles voisins, que le
 Q-learning tabulaire peine à distinguer du bruit d’estimation. D’autre part, plusieurs
 configurations reposent sur une à trois exécutions, alors que la variabilité d’une seed à l’autre

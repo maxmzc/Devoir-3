@@ -10,25 +10,26 @@ de l’équation~\eqref{eq:insample} et le succès hors échantillon.
 \begin{table}[H]
   \centering\small
   \caption{Réplication du tableau 1 de l’article (QL, $\alpha=0,1$ constant). In-sample :
-           $V(W(0), 0)$. Hors échantillon : 5\,000 trajectoires, erreur type 0,007.}
+           $V(W(0), 0)$. Hors échantillon : 5\,000 trajectoires.
+           Temps : entraînement et évaluation, en secondes.}
   \label{tab:replication}
-  \begin{tabular}{cr cc cc}
+  \begin{tabular}{cr cc ccc r}
     \toprule
-    & & \multicolumn{2}{c}{In-sample} & \multicolumn{2}{c}{Hors échantillon} \\
-    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-    $\varepsilon$ & Épisodes & Article & Nous & Greedy & Avec exploration \\
+    & & \multicolumn{2}{c}{In-sample} & \multicolumn{3}{c}{Hors échantillon} & \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-7}
+    $\varepsilon$ & Épisodes & Article & Nous & Greedy & Erreur type & Avec exploration & Temps (s) \\
     \midrule
-    0,10 &  50\,000 & 0,65 & 0,623 & 0,598 & 0,590 \\
-    0,10 & 100\,000 & 0,65 & 0,587 & 0,610 & 0,603 \\
-    0,20 &  50\,000 & 0,69 & 0,665 & 0,586 & 0,572 \\
-    0,20 & 100\,000 & 0,71 & 0,668 & 0,574 & 0,567 \\
-    0,25 & 100\,000 & 0,71 & 0,691 & 0,624 & 0,591 \\
-    0,30 &  50\,000 & 0,72 & 0,677 & 0,610 & 0,580 \\
-    0,30 & 100\,000 & 0,72 & 0,697 & 0,616 & 0,574 \\
-    0,40 &  50\,000 & 0,73 & 0,705 & 0,600 & 0,548 \\
-    0,40 & 100\,000 & 0,77 & 0,717 & 0,599 & 0,556 \\
-    0,40 & 200\,000 & 0,75 & 0,732 & 0,620 & 0,568 \\
-    0,40 & 500\,000 & 0,71 & 0,735 & 0,604 & 0,560 \\
+    0,10 &  50\,000 & 0,65 & 0,623 & 0,598 & 0,007 & 0,590 &  4,0 \\
+    0,10 & 100\,000 & 0,65 & 0,587 & 0,610 & 0,007 & 0,603 &  7,2 \\
+    0,20 &  50\,000 & 0,69 & 0,665 & 0,586 & 0,007 & 0,572 &  3,7 \\
+    0,20 & 100\,000 & 0,71 & 0,668 & 0,574 & 0,007 & 0,567 &  6,9 \\
+    0,25 & 100\,000 & 0,71 & 0,691 & 0,624 & 0,007 & 0,591 &  7,0 \\
+    0,30 &  50\,000 & 0,72 & 0,677 & 0,610 & 0,007 & 0,580 &  3,8 \\
+    0,30 & 100\,000 & 0,72 & 0,697 & 0,616 & 0,007 & 0,574 &  7,1 \\
+    0,40 &  50\,000 & 0,73 & 0,705 & 0,600 & 0,007 & 0,548 &  3,7 \\
+    0,40 & 100\,000 & 0,77 & 0,717 & 0,599 & 0,007 & 0,556 &  6,9 \\
+    0,40 & 200\,000 & 0,75 & 0,732 & 0,620 & 0,007 & 0,568 & 15,7 \\
+    0,40 & 500\,000 & 0,71 & 0,735 & 0,604 & 0,007 & 0,560 & 38,3 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -49,9 +50,7 @@ la cible~\eqref{eq:ql}. Plus d’épisodes n’y changent rien : avec $\varepsil
 \textbf{Le succès hors échantillon est-il aussi bon ?} Non, il est nettement moins bon. Les onze
 politiques réussissent entre 0,574 et 0,624, soit 10 à 15 points sous l’étalon du DP, et dix d’entre
 elles jusqu’à 13 points de moins que leur in-sample (seule la ligne $\varepsilon=0,1$ à 100\,000
-épisodes fait 2,3 points mieux). La politique à 0,735 in-sample ne réussit que 0,604, et sur les onze
-lignes, les deux mesures ne sont pas significativement corrélées ($r=0,21$, $p=0,54$), donc
-l’in-sample ne permet même pas de classer les politiques. Le succès hors échantillon varie
+épisodes fait 2,3 points mieux). La politique à 0,735 in-sample ne réussit que 0,604. Le succès hors échantillon varie
 d’ailleurs peu d’une ligne à l’autre, quels que soient $\varepsilon$ et le nombre d’épisodes.
 
 \textbf{Faut-il explorer hors échantillon ?} Non. Garder l’exploration réduit le succès dans les onze

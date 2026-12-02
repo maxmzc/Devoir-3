@@ -357,25 +357,6 @@ resume_graines <- function(results) {
   tableau
 }
 
-# Corrélation de Pearson entre la mesure in-sample V(W0, 0) et le succès hors échantillon
-# (politique gloutonne), par groupe de configurations (`by`, NULL : un seul groupe).
-# Retourne n, r, son intervalle de confiance à 95 % et la p-valeur du test r = 0.
-# Une corrélation faible signifie que l'in-sample ne permet pas de classer les politiques.
-correlation_in_oos <- function(results, by = NULL) {
-  # Sans `by`, toutes les lignes forment un seul groupe nommé "toutes".
-  if (is.null(by)) label <- rep("toutes", nrow(results)) else label <- etiquette_groupe(results, by)
-  
-  tableau <- NULL
-  for (g in unique(label)) {
-    d <- results[label == g, ]
-    test <- cor.test(d$in_sample, d$oos_greedy)
-    tableau <- rbind(tableau, data.frame(groupe = g, n = nrow(d), r = unname(test$estimate),
-                                         ci_low = test$conf.int[1], ci_high = test$conf.int[2],
-                                         p_value = test$p.value))
-  }
-  tableau
-}
-
 # Courbes d'apprentissage : entraîne une politique par ligne de `cases` avec
 # points de contrôle. Retourne une liste de runs (Q, curve) ; curve$time_s est le
 # temps de calcul total du run (entraînement + évaluations aux points de contrôle).
@@ -411,9 +392,7 @@ column_labels <- c(method = "Méthode", epsilon = "epsilon", epsilon_min = "epsi
                    measure = "Mesure", mean = "Moyenne", sd = "Écart-type", min = "Min", max = "Max",
                    in_sample = "In-sample", oos = "Hors éch.", oos_greedy = "Hors éch.",
                    oos_se = "Erreur type", oos_explore = "Hors éch. (exploration)",
-                   time_s = "Temps (s)", experience = "Expérience", groupe = "Groupe", n = "n",
-                   r = "Corrélation", ci_low = "IC 95 % bas", ci_high = "IC 95 % haut",
-                   p_value = "p-valeur")
+                   time_s = "Temps (s)")
 
 # Affiche un tableau avec titre, colonnes renommées et nombres arrondis à 3 décimales.
 affiche_tableau <- function(df, title) {
