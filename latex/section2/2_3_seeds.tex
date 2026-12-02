@@ -34,12 +34,13 @@ $\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,00
   \label{fig:graines}
 \end{figure}
 
-\textbf{Le 0,72 de l’article est peu fréquent.} À 50\,000 épisodes, seules 3 seeds sur 50
-l’atteignent (maximum 0,744), ce qui appuie l’hypothèse d’une exécution unique et favorable. À
-100\,000 épisodes, 16 seeds sur 50 le dépassent, jusqu’à 0,746.
+Le 0,72 rapporté par l’article est peu fréquent. À 50\,000 épisodes, seules 3 seeds sur 50
+l’atteignent, avec un maximum de 0,744, ce qui appuie l’hypothèse d’une exécution unique et
+favorable. À 100\,000 épisodes, 16 seeds sur 50 le dépassent, jusqu’à 0,746.
 
-\textbf{L’in-sample s’éloigne de la réalité.} Doubler l’entraînement fait monter l’in-sample de
-0,685 à 0,708, mais le succès hors échantillon de 0,1 point seulement (0,599 puis 0,600). L’écart
-moyen passe de 8,6 à 10,8 points, et aucune des 100 politiques ne réussit aussi bien que son
-in-sample (écart minimal de 2,4 points).
+Plus l’entraînement est long, plus l’in-sample s’éloigne du succès réel. Doubler le nombre
+d’épisodes fait monter l’in-sample de 0,685 à 0,708, alors que le succès hors échantillon ne
+progresse que de 0,1\,\%, de 0,599 à 0,600. L’écart moyen entre les deux mesures passe ainsi de
+8,6 à 10,8\,\%, et aucune des 100 politiques ne réussit aussi bien que son in-sample, l’écart
+minimal étant de 2,4\,\%.
 

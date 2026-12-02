@@ -4,8 +4,10 @@
 \label{sec:impl}
 \label{sec:oos}
 
-Nous reprenons l’exemple de Das et Varma : $W(0)=100$, $H=200$, $T=10$ ans avec des décisions
-annuelles ($h=1$ an), et les $K=15$ portefeuilles efficients du tableau~\ref{tab:portefeuilles}.
+Nous reprenons l’exemple numérique de Das et Varma, soit une richesse initiale $W(0)=100$, un
+objectif $H=200$ et un horizon $T=10$ ans avec des décisions annuelles ($h=1$ an). À chaque date,
+l’investisseur choisit l’un des $K=15$ portefeuilles efficients du
+tableau~\ref{tab:portefeuilles}, numérotés du plus prudent au plus risqué.
 
 \begin{table}[H]
   \centering\small
@@ -22,64 +24,65 @@ annuelles ($h=1$ an), et les $K=15$ portefeuilles efficients du tableau~\ref{tab
   \end{tabular}
 \end{table}
 
-\textbf{Grille et table \boldmath$Q$.} Comme l’exige l’énoncé, nous conservons la grille de
-101 nœuds log-équidistants de la section~1.4. Ses bornes appliquent à $W(0)=100$, sur $T=10$ ans,
-la dérive du portefeuille le plus prudent ($\mu_{\min}=5,26\,\%$) ou du plus risqué
-($\mu_{\max}=8,86\,\%$), plus ou moins trois écarts-types du portefeuille le plus volatil
-($\sigma_{\max}=9,45\,\%$) :
-\begin{align*}
-  W_{\min}&=100\exp\!\left[\left(0,0526-\tfrac{0,0945^2}{2}\right)\times 10
-            -3\times 0,0945\sqrt{10}\,\right]=100\,e^{-0,415}\approx 66,\\
-  W_{\max}&=100\exp\!\left[\left(0,0886-\tfrac{0,0945^2}{2}\right)\times 10
-            +3\times 0,0945\sqrt{10}\,\right]=100\,e^{1,738}\approx 568.
-\end{align*}
-De plus, la grille est légèrement décalée pour que l’objectif tombe exactement
-entre deux nœuds (197,9 et 202,2), ce qui rend $W(T)>H$ et $W(T)\geq H$ équivalents.
+Nous construisons la grille de richesse comme à la section~1.4, avec les paramètres de l’exemple
+de Das et Varma, soit $W(0)=100$, $H=200$, $T=10$, les 15 portefeuilles du
+tableau~\ref{tab:portefeuilles} et trois écarts-types. Les bornes de l’équation~\eqref{eq:bornes}
+donnent alors $W_{\min}\approx 66$ et $W_{\max}\approx 568$, et nous répartissons les
+$N=10T+1=101$ nœuds uniformément entre $\ln W_{\min}$ et $\ln W_{\max}$. Nous décalons ensuite
+légèrement la grille pour que l’objectif $H=200$ tombe entre deux nœuds (197,9 et 202,2), ce qui
+rend les conditions $W(T)>H$ et $W(T)\geq H$ équivalentes. Pour chaque portefeuille, nous
+calculons enfin les probabilités de transition de l’équation~\eqref{eq:transition}, normalisées
+pour que leur somme soit égale à 1. Cette grille est construite une seule fois et sert à toutes
+nos expériences. La figure~\ref{fig:grille} montre la grille obtenue et quelques épisodes simulés.
 
-\textbf{Politique \boldmath$\varepsilon$-greedy.} À chaque date, nous choisissons avec
-probabilité $\varepsilon$ un portefeuille au hasard parmi les 15, sinon celui dont $Q$ est
-maximal. La loi $B(\varepsilon, 1-\varepsilon)$ de l’article est sans doute une erreur, une loi
-de Bernoulli n’ayant qu’un paramètre, nous l’interprétons donc comme une Bernoulli de paramètre
-$\varepsilon$.
+La table $Q$ de la section~1.6 est donc un tenseur de dimension $101\times 11\times 15$, indexé
+par le nœud de richesse, la date $t=0, \ldots, 10$ et le portefeuille, et initialisé à 0. La
+figure~\ref{fig:tableQ} la représente.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.50\textwidth]{gbwm_grille.pdf}
-  \caption{Grille de richesse et 40 épisodes simulés depuis $W(0)$, dont un mis en évidence en
-           bleu : à chaque date, l’environnement tire le nœud suivant selon les probabilités de
-           transition du portefeuille choisi. Source : générée avec Claude.}
-  \label{fig:grille}
+  % images alignées en bas, légendes alignées en haut
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering\includegraphics[width=\linewidth]{gbwm_grille.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering\includegraphics[width=\linewidth]{gbwm_table_Q.pdf}
+  \end{minipage}
+  \begin{minipage}[t]{0.48\textwidth}
+    \caption{Grille de richesse et 40 épisodes simulés depuis $W(0)$, dont un mis en évidence en
+             bleu : à chaque date, l’environnement tire le nœud suivant selon les probabilités de
+             transition du portefeuille choisi. Source : générée avec Claude.}
+    \label{fig:grille}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \caption{Table $Q$ de dimension $101\times 11\times 15$, initialisée à 0. La tranche orange
+             correspond à la date $T$, où la récompense est versée. Source : générée avec Claude.}
+    \label{fig:tableQ}
+  \end{minipage}
 \end{figure}
 
-\textbf{Taux d’apprentissage.} L’énoncé recommande de diminuer le taux d’apprentissage. Nous
-implémentons quatre schémas, où $k$ est le numéro de l’épisode (à ne pas confondre avec l’indice
-des portefeuilles), $N_{\text{ép}}$ le nombre total d’épisodes et $N(s, A)$ le nombre de visites
-du couple (état, action) :
-\begin{equation}
-  \alpha_k=
-  \begin{cases}
-    \alpha & \text{constant (article)},\\[2pt]
-    \alpha \,/\, \lceil 10\,k/N_{\text{ép}}\rceil & \text{par paquets},\\[2pt]
-    \min\left(\alpha, 1/k\right) & 1/k,\\[2pt]
-    \min\left(\alpha, 1/N(s, A)\right) & 1/N.
-  \end{cases}
-  \label{eq:alpha}
-\end{equation}
-Avec les paquets, suggérés par l’énoncé, le taux vaut $\alpha$, $\alpha/2$, \ldots, $\alpha/10$
-sur 10 paquets d’épisodes, sans devenir presque nul comme avec $1/k$. L’exploration n’est jamais
-éliminée : $\varepsilon\geq 0,05$ dans tous nos tests.
+Les actions sont choisies selon la politique $\varepsilon$-greedy de la section~1.6. À chaque
+date, nous choisissons avec probabilité $\varepsilon$ un portefeuille au hasard parmi les 15, et
+sinon celui dont la valeur de $Q$ est maximale. L’article écrit cette règle avec une loi
+$B(\varepsilon, 1-\varepsilon)$, ce qui est sans doute une erreur, puisqu’une loi de Bernoulli
+n’a qu’un paramètre. Nous l’interprétons donc comme une loi de Bernoulli de paramètre
+$\varepsilon$, que nous simulons à l’aide d’une loi uniforme. Nous tirons $u\sim\mathcal{U}(0, 1)$
+et nous explorons si $u<\varepsilon$, ce qui se produit avec probabilité $\varepsilon$. Dans ce
+cas, le portefeuille est lui aussi tiré uniformément parmi les 15. Nous n’éliminons jamais complètement l’exploration, puisque $\varepsilon\geq 0,05$ dans
+tous nos tests.
 
-\textbf{Évaluation hors échantillon.} Après l’entraînement, $Q$ est figée et nous simulons
-$n=5\,000$ nouvelles trajectoires avec la politique greedy
-$\hat{\pi}(s)=\operatorname*{arg\,max}_A Q(s, A)$ et une autre seed (2026 au lieu de 1234) :
+Après l’entraînement, nous figeons $Q$ et nous évaluons la politique greedy
+$\hat{\pi}(s)=\operatorname*{arg\,max}_A Q(s, A)$ hors échantillon, en simulant $n=5\,000$
+nouvelles trajectoires avec une autre seed (2026 au lieu de 1234). Le taux de succès et son erreur
+type sont estimés par :
 \begin{equation}
   \hat{p}=\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}\left\{W_i(T)\geq H\right\},
   \qquad \hat{\sigma}_{\hat{p}}=\sqrt{\frac{\hat{p}\,(1-\hat{p})}{n}}.
   \label{eq:oos}
 \end{equation}
-L’erreur type est d’au plus 0,007 (0,011 pour les courbes d’apprentissage, évaluées sur 2\,000
-trajectoires). Toutes les politiques sont évaluées sur les mêmes tirages, et aussi en gardant
-l’exploration de fin d’entraînement (colonne « avec exploration »), pour savoir s’il faut
-explorer hors échantillon. Nous n’implémentons pas la DP : sa valeur dans l’article, 0,72, sert
-d’étalon, aucune politique ne pouvant faire mieux.
-
+L’erreur type est d’au plus 0,007, et de 0,011 pour les courbes d’apprentissage, qui sont évaluées
+sur 2\,000 trajectoires. Toutes les politiques sont évaluées sur les mêmes tirages. Nous les
+évaluons aussi en conservant l’exploration de fin d’entraînement, ce qui correspond à la colonne
+« avec exploration » des tableaux, afin de savoir s’il faut continuer d’explorer hors
+échantillon. Enfin, nous n’implémentons pas la programmation dynamique. Sa valeur dans l’article,
+0,72, nous sert d’étalon, puisque aucune politique ne peut faire mieux.

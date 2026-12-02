@@ -26,15 +26,15 @@ avec une évaluation tous les 25\,000 épisodes (tableau~\ref{tab:long}, figure~
   \centering
   \includegraphics[width=\textwidth]{5_entrainement_long.pdf}
   \caption{Courbes d’apprentissage sur 500\,000 épisodes ($\varepsilon=0,3$, $\alpha$ par
-           paquets). Trait plein : hors échantillon ; tirets : in-sample ; pointillé : étalon DP.}
+           paquets). Bleu plein : hors échantillon ; orange tirets : in-sample ; pointillé : étalon DP.}
   \label{fig:long}
 \end{figure}
 
 Le succès hors échantillon du Q-learning atteint 0,65 vers 125\,000 épisodes, oscille ensuite
-entre 0,65 et 0,69 et termine à 0,684, notre meilleur résultat, à 3,6 points de l’étalon. Il ne
-progresse plus que de quelques points sur les 300\,000 derniers épisodes. Comme le prévoit
+entre 0,65 et 0,69 et termine à 0,684, notre meilleur résultat, à 3,6\,\% de l’étalon. Il ne
+progresse plus que de quelques pourcents sur les 300\,000 derniers épisodes. Comme le prévoit
 l’énoncé, nous ne ferions probablement pas beaucoup mieux. L’in-sample (0,689) n’est plus qu’à
-0,4 point du succès réel, contre 13 points après autant d’épisodes avec $\alpha$ constant
-(tableau~\ref{tab:replication}). SARSA progresse plus lentement et termine 2,0 points plus bas
+0,4\,\% du succès réel, contre 13\,\% après autant d’épisodes avec $\alpha$ constant
+(tableau~\ref{tab:replication}). SARSA progresse plus lentement et termine 2,0\,\% plus bas
 (0,664). Même le Q-learning ne fait toutefois au mieux qu’égaler le portefeuille risqué permanent
 (0,690, un écart dans le bruit de l’évaluation), pour les raisons vues à la section~\ref{sec:etape4}.

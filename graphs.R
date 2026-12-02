@@ -12,6 +12,10 @@ col_dp <- "grey30"                             # ligne de l'étalon DP
 schedule_labels <- c("constant" = "alpha constant", "paquets" = "alpha par paquets (10)",
                      "1/k" = "alpha = min(alpha, 1/k)", "1/N" = "alpha = min(alpha, 1/N(s,a))")
 
+# Titres courts des panneaux (notation mathématique, alpha en lettre grecque)
+schedule_titres <- list("constant" = quote(alpha ~ "constant"), "paquets" = quote(alpha ~ "par paquets"),
+                        "1/k" = quote(alpha == "min" * (list(alpha, 1/k))), "1/N" = quote(alpha == "min" * (list(alpha, 1/N))))
+
 # Titre d'un run de courbe d'apprentissage, p. ex. "QL, alpha constant".
 titre_run <- function(run) {
   paste(run$curve$method[1], schedule_labels[run$curve$schedule[1]], sep = ", ")
@@ -51,31 +55,33 @@ legende_bas <- function(...) {
   legend("bottom", ncol = 3, bty = "n", cex = 0.85, text.col = col_text, ...)
 }
 
-# Graphique 1 : taux de succès selon le nombre d'épisodes. Un panneau par méthode,
-# une couleur par schéma d'apprentissage ; in-sample V(W0, 0) en tirets,
-# hors échantillon (politique gloutonne) en trait plein.
+# Graphique 1 : taux de succès selon le nombre d'épisodes. Un petit panneau par
+# (méthode, schéma) : une ligne par méthode, une colonne par schéma d'apprentissage.
+# Hors échantillon (politique gloutonne) en bleu plein, in-sample V(W0, 0) en orange tirets.
 graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
   # Toutes les courbes empilées dans un seul tableau
   curves <- NULL
   for (run in runs) curves <- rbind(curves, run$curve)
   methods <- unique(curves$method)
   schemes <- unique(curves$schedule)
-  ylim <- range(curves$in_sample, curves$oos, dp_benchmark)
-  
-  affiche_et_enregistre(file, 9, 4.5, function() {
-    style_graphique(mfrow = c(1, length(methods)), mar = c(4.2, 4.2, 2.5, 1), oma = c(3, 0, 0, 0))
+  ylim <- range(0, curves$in_sample, curves$oos, dp_benchmark)
+  # Un seul schéma (entraînement long) : les méthodes côte à côte sur une ligne
+  n_row <- if (length(schemes) > 1) length(methods) else 1
+  n_col <- length(methods) * length(schemes) / n_row
+
+  affiche_et_enregistre(file, 9, 1 + 3 * n_row, function() {
+    style_graphique(mfrow = c(n_row, n_col), mar = c(3.8, 3.8, 2.2, 0.8), oma = c(2, 0, 0, 0))
     for (m in methods) {
-      panneau_vide(range(curves$epoch) / 1000, ylim, "Épisodes d'entraînement (milliers)", "Taux de succès",
-                   m, dp_benchmark)
-      for (j in seq_along(schemes)) {
-        d <- curves[curves$method == m & curves$schedule == schemes[j], ]
-        lines(d$epoch / 1000, d$oos, col = col_series[j], lwd = 2)
-        lines(d$epoch / 1000, d$in_sample, col = col_series[j], lwd = 2, lty = 2)
+      for (sch in schemes) {
+        d <- curves[curves$method == m & curves$schedule == sch, ]
+        panneau_vide(range(curves$epoch) / 1000, ylim, "Épisodes (milliers)", "Taux de succès",
+                     bquote(.(m) * ",  " * .(schedule_titres[[sch]])), dp_benchmark)
+        lines(d$epoch / 1000, d$oos, col = col_series[1], lwd = 2)
+        lines(d$epoch / 1000, d$in_sample, col = col_series[2], lwd = 2, lty = 2)
       }
     }
-    legende_bas(legend = c(schedule_labels[schemes], "hors échantillon", "in-sample", "étalon DP"),
-                col = c(col_series[seq_along(schemes)], col_text, col_text, col_dp),
-                lty = c(rep(1, length(schemes)), 1, 2, 3), lwd = 2)
+    legende_bas(legend = c("hors échantillon", "in-sample", "étalon DP"),
+                col = c(col_series[1:2], col_dp), lty = c(1, 2, 3), lwd = 2)
   })
 }
 

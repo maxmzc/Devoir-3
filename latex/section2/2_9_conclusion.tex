@@ -13,7 +13,7 @@ constant, $V(W(0), 0)$ demeure une estimation bruitée, biaisée vers le haut pa
 maximisation au point de dépasser l’optimum de la programmation dynamique (jusqu’à 0,735). Le 0,72 rapporté par l’article à 50\,000 épisodes n’est d’ailleurs atteint que par
 3 de nos 50 exécutions, ce qui suggère un résultat unique et favorable. Évaluées hors échantillon, sans exploration, les politiques
 obtenues avec les réglages de l’article réussissent environ 60\,\% du temps, soit quelque
-12 points sous l’étalon.
+12\,\% sous l’étalon.
 
 La comparaison des deux méthodes est conforme à la théorie. En estimant la valeur de la
 politique $\varepsilon$-greedy effectivement suivie plutôt que $Q^*$, SARSA produit une mesure
@@ -24,11 +24,11 @@ qu’après 500\,000 épisodes (0,684 contre 0,664).
 Le taux d’apprentissage apparaît comme le paramètre déterminant. Il empêche la
 convergence lorsqu'il est constant, il s’annule avant que la récompense ne remonte les dix dates avec $1/k$ et
 il conduit à une forte sous-estimation des valeurs avec $1/N$. Le schéma par paquets offre le meilleur
-compromis. Après 500\,000 épisodes, le Q-learning atteint un taux de succès de 0,684, à 3,6 points
+compromis. Après 500\,000 épisodes, le Q-learning atteint un taux de succès de 0,684, à 3,6\,\%
 de l’étalon, conformément à l’ordre de grandeur anticipé par l’énoncé. L’effet de l’exploration
 dépend quant à lui du taux d’apprentissage. Il est marqué lorsque $\alpha$ est faible
-(8 points entre $\varepsilon=0,1$ et $\varepsilon=0,5$ avec $\alpha=0,1$), mais faible
-lorsque $\alpha$ est élevé (2 points avec $\alpha=0,5$). L’initialisation optimiste permet en
+(8\,\% entre $\varepsilon=0,1$ et $\varepsilon=0,5$ avec $\alpha=0,1$), mais faible
+lorsque $\alpha$ est élevé (2\,\% avec $\alpha=0,5$). L’initialisation optimiste permet en
 outre d’obtenir une exploration équivalente avec un $\varepsilon$ plus faible.
 
 Ces résultats appellent toutefois deux réserves. D’une part, une règle statique triviale,

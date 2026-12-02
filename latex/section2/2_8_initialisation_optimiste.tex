@@ -3,10 +3,10 @@
 \subsection{Initialisation optimiste}
 \label{sec:etape7}
 
-Une autre façon d’explorer consiste à initialiser $Q$ à 1, la plus haute valeur possible
-(Sutton et Barto, 2018, section 2.6) : une action jamais essayée paraît alors excellente, donc
-l’agent greedy les essaie toutes (tableau~\ref{tab:optimiste} ; QL, $\alpha=0,1$ par paquets,
-50\,000 épisodes, 3 répétitions).
+Une autre façon d’explorer consiste à initialiser $Q$ à 1, la plus haute valeur possible.
+Une action jamais essayée paraît alors excellente, donc
+l’agent greedy finit par les essayer toutes. Le tableau~\ref{tab:optimiste} présente les
+résultats du Q-learning avec $\alpha=0,1$ par paquets, 50\,000 épisodes et 3 répétitions.
 
 \begin{table}[H]
   \centering\small
@@ -25,10 +25,10 @@ l’agent greedy les essaie toutes (tableau~\ref{tab:optimiste} ; QL, $\alpha=0,
   \end{tabular}
 \end{table}
 
-Avec $Q=0$ et $\varepsilon=0,05$, le succès n’est que de 0,517, à peine au-dessus du hasard :
-l’agent répète les premières actions qui ont mené à un succès. Avec $Q=1$, la même exploration
-donne 0,573 (+5,5 points, test de Welch : $p=0,008$), au moins autant qu’avec $\varepsilon=0,3$ et
-$Q=0$ (0,545, écart non significatif : $p=0,12$). Combinée à $\varepsilon=0,3$, l’initialisation
-optimiste donne 0,569, un gain (+2,4 points) non significatif ($p=0,21$) et pas meilleur qu’avec
-$\varepsilon=0,05$ : elle apporte peu quand l’exploration est déjà suffisante. L’in-sample de 0,99 mesure ici l’initialisation, pas la
-politique.
+Avec $Q=0$ et $\varepsilon=0,05$, le succès n’est que de 0,517, à peine au-dessus du hasard,
+puisque l’agent répète les premières actions qui ont mené à un succès. Avec $Q=1$, la même
+exploration donne 0,573, soit un gain de 5,5\,\% (test de Welch, $p=0,008$). C’est au moins
+autant qu’avec $\varepsilon=0,3$ et $Q=0$, qui donne 0,545, l’écart n’étant pas significatif
+($p=0,12$). Combinée à $\varepsilon=0,3$, l’initialisation optimiste donne 0,569, un gain de 2,4\,\% non significatif ($p=0,21$) et pas meilleur qu’avec $\varepsilon=0,05$. Elle apporte donc
+peu lorsque l’exploration est déjà suffisante. Enfin, l’in-sample de 0,99 mesure ici
+l’initialisation plutôt que la politique.

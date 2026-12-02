@@ -3,9 +3,29 @@
 \subsection{Schémas du taux d’apprentissage}
 \label{sec:etape4}
 
-Nous comparons les quatre schémas~\eqref{eq:alpha} ($\varepsilon=0,3$, $\alpha=0,1$,
-100\,000 épisodes, une exécution), avec une évaluation tous les 5\,000 épisodes sur les mêmes
-2\,000 trajectoires (tableau~\ref{tab:schemas}, figure~\ref{fig:courbes}).
+L’énoncé recommande de diminuer le taux d’apprentissage au fil de l’entraînement.
+Nous implémentons quatre schémas, où $k$ est le numéro de l’épisode (à ne pas confondre avec
+l’indice des portefeuilles), $N_{\text{ép}}$ le nombre total d’épisodes et $N(s, A)$ le nombre de
+visites du couple (état, action) :
+\begin{equation}
+  \alpha_k=
+  \begin{cases}
+    \alpha & \text{constant (article)},\\[2pt]
+    \alpha \,/\, \lceil 10\,k/N_{\text{ép}}\rceil & \text{par paquets},\\[2pt]
+    \min\left(\alpha, 1/k\right) & 1/k,\\[2pt]
+    \min\left(\alpha, 1/N(s, A)\right) & 1/N.
+  \end{cases}
+  \label{eq:alpha}
+\end{equation}
+Avec le schéma par paquets, suggéré par l’énoncé, le taux vaut successivement $\alpha$,
+$\alpha/2$, \ldots, $\alpha/10$ sur 10 paquets d’épisodes, sans devenir presque nul comme avec
+$1/k$.
+
+
+Nous comparons ces quatre schémas avec $\varepsilon=0,3$,
+$\alpha=0,1$ et 100\,000 épisodes, en une seule exécution. La politique est évaluée tous les
+5\,000 épisodes sur les mêmes 2\,000 trajectoires, ce qui donne les courbes d’apprentissage de la
+figure~\ref{fig:courbes}, et le tableau~\ref{tab:schemas} présente les valeurs finales.
 
 \begin{table}[H]
   \centering\small
@@ -31,40 +51,48 @@ Nous comparons les quatre schémas~\eqref{eq:alpha} ($\varepsilon=0,3$, $\alpha=
   \centering
   \includegraphics[width=\textwidth]{1_courbes_apprentissage.pdf}
   \caption{Courbes d’apprentissage selon le schéma du taux d’apprentissage ($\varepsilon=0,3$,
-           $\alpha$ initial de 0,1). Trait plein : succès hors échantillon de la politique
-           greedy ; tirets : in-sample $V(W(0), 0)$ ; pointillé : étalon DP.}
+           $\alpha$ initial de 0,1), une ligne par méthode et une colonne par schéma. Bleu plein :
+           succès hors échantillon de la politique greedy ; orange tirets : in-sample
+           $V(W(0), 0)$ ; pointillé : étalon DP.}
   \label{fig:courbes}
 \end{figure}
 
-\textbf{\boldmath$\alpha$ constant.} L’in-sample du Q-learning atteint 0,72 puis oscille autour
-de 0,70, alors que le succès hors échantillon plafonne vers 0,60. La politique ne converge pas,
-et l’écart entre les courbes est le biais de la section~\ref{sec:etape1}. Le succès de SARSA
-oscille entre 0,53 et 0,61 et dépend du moment où l’entraînement s’arrête.
+Dans la première colonne, avec $\alpha$ constant, l’in-sample du Q-learning monte rapidement,
+dépasse le succès hors échantillon dès 15\,000 épisodes, puis oscille entre 0,67 et 0,72 à partir
+de 50\,000 épisodes. Le succès hors échantillon plafonne au contraire vers 0,60, entre 0,57 et
+0,63. L’écart qui se creuse entre les deux courbes correspond au biais de maximisation décrit à la
+section~\ref{sec:etape1}, et les oscillations montrent que la politique ne converge pas. Pour
+SARSA, le succès oscille entre 0,53 et 0,61, de sorte qu’il dépend du moment où l’entraînement
+s’arrête, alors que l’in-sample monte lentement et reste sous le succès hors échantillon.
 
-\textbf{\boldmath$\alpha$ par paquets.} Le bruit diminuant avec $\alpha$, l’in-sample du
-Q-learning cesse de surestimer (0,621 contre 0,641 hors échantillon), et le succès est le meilleur,
-mais de peu (0,641 contre 0,626 avec $\alpha$ constant, un écart dans le bruit de l’évaluation).
-Surtout, la courbe se stabilise : à partir de 45\,000 épisodes, le succès reste entre 0,62 et
-0,65, alors qu’il oscille entre 0,57 et 0,63 avec $\alpha$ constant.
+Dans la deuxième colonne, avec le schéma par paquets, le bruit diminue avec $\alpha$. Les deux
+courbes du Q-learning montent ensemble, et l’in-sample reste sous le succès hors échantillon
+jusqu’à la fin (0,621 contre 0,641). Le succès est alors le meilleur des quatre schémas, mais de
+peu, puisque l’écart avec $\alpha$ constant (0,641 contre 0,626) reste dans le bruit de
+l’évaluation. La courbe est surtout plus stable. À partir de 45\,000 épisodes, le succès reste
+entre 0,62 et 0,65, alors qu’il oscille entre 0,57 et 0,63 avec $\alpha$ constant. Pour SARSA, le
+succès stagne en revanche entre 0,54 et 0,58 dès 10\,000 épisodes.
 
-\textbf{\boldmath$\min(\alpha, 1/k)$.} L’in-sample reste nul et le succès au niveau du hasard
-(0,501 et 0,496, contre 0,477). Comme $k$ compte les épisodes et non les visites, un couple
-visité une fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits, et cet écrasement se
-multiplie sur les 10 dates. Il s'agit du « paramètre presque nul » contre lequel l’énoncé met en
-garde.
+Dans la troisième colonne, avec $\min(\alpha, 1/k)$, l’in-sample reste nul pendant tout
+l’entraînement et le succès reste plat au niveau du hasard, soit 0,501 et 0,496 contre 0,477 pour
+la politique aléatoire. Comme $k$ compte les épisodes et non les visites, un couple visité une
+fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits, et cet écrasement se multiplie
+sur les 10 dates. Il s’agit du « paramètre presque nul » contre lequel l’énoncé met en garde.
 
-\textbf{\boldmath$\min(\alpha, 1/N(s, A))$.} Chaque $Q(s, A)$ devient la moyenne de toutes ses
-cibles passées, y compris les cibles nulles du début. Les valeurs sont fortement sous-estimées
-(in-sample de 0,142 et 0,047), mais leur classement reste correct (succès de 0,611 et 0,584).
+Dans la dernière colonne, avec $\min(\alpha, 1/N(s, A))$, chaque $Q(s, A)$ devient la moyenne de
+toutes ses cibles passées, y compris les cibles nulles du début de l’entraînement. L’in-sample
+monte donc très lentement, jusqu’à 0,142 et 0,047 seulement. Le classement des actions reste
+toutefois correct, puisque le succès progresse régulièrement, de 0,54 à 0,611 pour le Q-learning
+et de 0,51 à 0,584 pour SARSA, sans avoir encore plafonné après 100\,000 épisodes.
 
-Pour SARSA, l’in-sample reste toujours sous le succès hors échantillon, et les trois schémas qui
-apprennent donnent des succès voisins (0,558 à 0,600). Nous retenons le schéma par paquets,
-le meilleur et le plus stable pour le Q-learning, aux sections~\ref{sec:etape3} et~\ref{sec:etape5}
-à~\ref{sec:etape7}.
+Sur la deuxième ligne, l’in-sample de SARSA reste toujours sous son succès hors échantillon, et
+les trois schémas qui apprennent donnent des succès finaux voisins, de 0,558 à 0,600. Nous
+retenons donc le schéma par paquets, le meilleur et le plus stable pour le Q-learning, aux
+sections~\ref{sec:etape3} et~\ref{sec:etape5} à~\ref{sec:etape7}.
 
-\textbf{Cartes de politique.} La figure~\ref{fig:cartes} montre le portefeuille choisi selon la
-date et la richesse par quatre de ces politiques. Les cases blanches ont un $Q$ nul puisque ce sont des états jamais
-visités ou des états depuis lesquels l’objectif n’a jamais été atteint.
+Pour mieux comprendre ces politiques, la figure~\ref{fig:cartes} montre le portefeuille choisi
+selon la date et la richesse par quatre d’entre elles. Les cases blanches ont un $Q$ nul, puisque
+ce sont des états jamais visités ou des états depuis lesquels l’objectif n’a jamais été atteint.
 
 \begin{figure}[H]
   \centering
@@ -76,9 +104,9 @@ visités ou des états depuis lesquels l’objectif n’a jamais été atteint.
 \end{figure}
 
 Les quatre cartes ont la même allure. La zone colorée forme un cône qui part de la richesse
-initiale à la date 0 et s’élargit avec le temps, à mesure que les trajectoires se dispersent. On y
-reconnaît la logique du GBWM, soit qu'en fin d’horizon, sous la ligne de l’objectif, le rouge domine, car
-un investisseur en retard doit prendre du risque pour espérer l’atteindre. Juste au-dessus, le
+initiale à la date 0 et s’élargit avec le temps, à mesure que les trajectoires se dispersent. Nous y
+reconnaissons la logique du GBWM. En fin d’horizon, sous la ligne de l’objectif, le rouge domine,
+car un investisseur en retard doit prendre du risque pour espérer l’atteindre. Juste au-dessus, le
 bleu devient plus fréquent, car il suffit alors de préserver l’acquis. Loin de l’objectif, en haut
 comme en bas du cône, les couleurs se mélangent sans ordre apparent puisque l’objectif y est presque
 acquis ou presque hors d’atteinte, et le choix du portefeuille importe peu.
