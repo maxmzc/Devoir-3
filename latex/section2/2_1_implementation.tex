@@ -1,0 +1,85 @@
+% Section 2.1 : Implémentation en R
+
+\subsection{Implémentation en R}
+\label{sec:impl}
+\label{sec:oos}
+
+Nous reprenons l’exemple de Das et Varma : $W(0)=100$, $H=200$, $T=10$ ans avec des décisions
+annuelles ($h=1$ an), et les $K=15$ portefeuilles efficients du tableau~\ref{tab:portefeuilles}.
+
+\begin{table}[H]
+  \centering\small
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Portefeuilles candidats de Das et Varma (en \%), du plus prudent au plus risqué.}
+  \label{tab:portefeuilles}
+  \begin{tabular}{l*{15}{c}}
+    \toprule
+    Portefeuille & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+    \midrule
+    $\mu$    & 5,26 & 5,52 & 5,77 & 6,03 & 6,29 & 6,55 & 6,80 & 7,06 & 7,32 & 7,57 & 7,83 & 8,09 & 8,35 & 8,60 & 8,86 \\
+    $\sigma$ & 4,85 & 4,86 & 4,93 & 5,08 & 5,29 & 5,56 & 5,87 & 6,23 & 6,62 & 7,05 & 7,49 & 7,96 & 8,44 & 8,94 & 9,45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Grille et table \boldmath$Q$.} Comme l’exige l’énoncé, nous conservons la grille de
+101 nœuds log-équidistants de la section~1.4. Ses bornes appliquent à $W(0)=100$, sur $T=10$ ans,
+la dérive du portefeuille le plus prudent ($\mu_{\min}=5,26\,\%$) ou du plus risqué
+($\mu_{\max}=8,86\,\%$), plus ou moins trois écarts-types du portefeuille le plus volatil
+($\sigma_{\max}=9,45\,\%$) :
+\begin{align*}
+  W_{\min}&=100\exp\!\left[\left(0,0526-\tfrac{0,0945^2}{2}\right)\times 10
+            -3\times 0,0945\sqrt{10}\,\right]=100\,e^{-0,415}\approx 66,\\
+  W_{\max}&=100\exp\!\left[\left(0,0886-\tfrac{0,0945^2}{2}\right)\times 10
+            +3\times 0,0945\sqrt{10}\,\right]=100\,e^{1,738}\approx 568.
+\end{align*}
+De plus, la grille est légèrement décalée pour que l’objectif tombe exactement
+entre deux nœuds (197,9 et 202,2), ce qui rend $W(T)>H$ et $W(T)\geq H$ équivalents.
+
+\textbf{Politique \boldmath$\varepsilon$-greedy.} À chaque date, nous choisissons avec
+probabilité $\varepsilon$ un portefeuille au hasard parmi les 15, sinon celui dont $Q$ est
+maximal. La loi $B(\varepsilon, 1-\varepsilon)$ de l’article est sans doute une erreur, une loi
+de Bernoulli n’ayant qu’un paramètre : nous l’interprétons comme une Bernoulli de paramètre
+$\varepsilon$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.50\textwidth]{gbwm_grille.pdf}
+  \caption{Grille de richesse et 40 épisodes simulés depuis $W(0)$, dont un mis en évidence en
+           bleu : à chaque date, l’environnement tire le nœud suivant selon les probabilités de
+           transition du portefeuille choisi. source : généré avec claude}
+  \label{fig:grille}
+\end{figure}
+
+\textbf{Taux d’apprentissage.} L’énoncé recommande de diminuer le taux d’apprentissage. Nous
+implémentons quatre schémas, où $k$ est le numéro de l’épisode (à ne pas confondre avec l’indice
+des portefeuilles), $N_{\text{ép}}$ le nombre total d’épisodes et $N(s, A)$ le nombre de visites
+du couple (état, action) :
+\begin{equation}
+  \alpha_k=
+  \begin{cases}
+    \alpha & \text{constant (article)},\\[2pt]
+    \alpha \,/\, \lceil 10\,k/N_{\text{ép}}\rceil & \text{par paquets},\\[2pt]
+    \min\left(\alpha, 1/k\right) & 1/k,\\[2pt]
+    \min\left(\alpha, 1/N(s, A)\right) & 1/N.
+  \end{cases}
+  \label{eq:alpha}
+\end{equation}
+Avec les paquets, suggérés par l’énoncé, le taux vaut $\alpha$, $\alpha/2$, \ldots, $\alpha/10$
+sur 10 paquets d’épisodes, sans devenir presque nul comme avec $1/k$. L’exploration n’est jamais
+éliminée : $\varepsilon\geq 0,05$ dans tous nos tests.
+
+\textbf{Évaluation hors échantillon.} Après l’entraînement, $Q$ est figée et nous simulons
+$n=5\,000$ nouvelles trajectoires avec la politique greedy
+$\hat{\pi}(s)=\operatorname*{arg\,max}_A Q(s, A)$ et une autre seed (2026 au lieu de 1234) :
+\begin{equation}
+  \hat{p}=\frac{1}{n}\sum_{i=1}^{n}\mathbf{1}\left\{W_i(T)\geq H\right\},
+  \qquad \hat{\sigma}_{\hat{p}}=\sqrt{\frac{\hat{p}\,(1-\hat{p})}{n}}.
+  \label{eq:oos}
+\end{equation}
+L’erreur type est d’au plus 0,007 (0,011 pour les courbes d’apprentissage, évaluées sur 2\,000
+trajectoires). Toutes les politiques sont évaluées sur les mêmes tirages, et aussi en gardant
+l’exploration de fin d’entraînement (colonne « avec exploration »), pour savoir s’il faut
+explorer hors échantillon. Nous n’implémentons pas la DP : sa valeur dans l’article, 0,72, sert
+d’étalon, aucune politique ne pouvant faire mieux.
+

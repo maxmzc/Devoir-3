@@ -1,0 +1,32 @@
+% Section 2.7 : Exploration décroissante
+
+\subsection{Exploration décroissante}
+\label{sec:etape6}
+
+Comme SARSA ne converge vers $Q^*$ que si $\varepsilon$ tend vers 0, nous faisons décroître
+$\varepsilon$ linéairement de 0,3 à 0,05, sans l’éliminer ($\alpha=0,1$ par paquets,
+50\,000 épisodes, 3 répétitions).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Exploration décroissant linéairement de 0,3 à $\varepsilon$ final ($\alpha=0,1$ par
+           paquets, 50\,000 épisodes, moyennes sur 3 répétitions).}
+  \label{tab:decroissance}
+  \begin{tabular}{llccc}
+    \toprule
+    Méthode & $\varepsilon$ final & In-sample & Hors éch. & Hors éch. avec exploration \\
+    \midrule
+    QL    & 0,05            & 0,498 & 0,542 & 0,535 \\
+    QL    & 0,30 (constant) & 0,516 & 0,557 & 0,537 \\
+    SARSA & 0,05            & 0,303 & 0,521 & 0,520 \\
+    SARSA & 0,30 (constant) & 0,148 & 0,541 & 0,527 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La décroissance n’améliore pas le succès hors échantillon, qui baisse même légèrement (1,5 point
+en QL et 2,0 en SARSA, non significatif : test de Welch, $p=0,23$ et $0,20$). Elle double en
+revanche l’in-sample de SARSA (de 0,148 à 0,303), puisque la politique qu’il évalue devient
+presque greedy. C’est l’effet attendu de la condition GLIE (exploration permanente, mais politique
+greedy à la limite), mais 50\,000 épisodes ne suffisent pas pour que SARSA rejoigne le
+Q-learning.

@@ -1,0 +1,62 @@
+% Section 2.2 : Réplication du tableau 1 de l’article
+
+\clearpage
+\subsection{Réplication du tableau 1 de l’article}
+\label{sec:etape1}
+
+Le tableau~\ref{tab:replication} reprend les lignes du tableau 1 de l’article (QL, $\alpha=0,1$
+constant, une exécution par ligne), avec la mesure in-sample $V(W(0), 0)$
+de l’équation~\eqref{eq:insample} et le succès hors échantillon.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Réplication du tableau 1 de l’article (QL, $\alpha=0,1$ constant). In-sample :
+           $V(W(0), 0)$. Hors échantillon : 5\,000 trajectoires, erreur type 0,007.}
+  \label{tab:replication}
+  \begin{tabular}{cr cc cc}
+    \toprule
+    & & \multicolumn{2}{c}{In-sample} & \multicolumn{2}{c}{Hors échantillon} \\
+    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+    $\varepsilon$ & Épisodes & Article & Nous & Greedy & Avec exploration \\
+    \midrule
+    0,10 &  50\,000 & 0,65 & 0,636 & 0,611 & 0,598 \\
+    0,10 & 100\,000 & 0,65 & 0,629 & 0,614 & 0,618 \\
+    0,20 &  50\,000 & 0,69 & 0,645 & 0,608 & 0,578 \\
+    0,20 & 100\,000 & 0,71 & 0,643 & 0,612 & 0,598 \\
+    0,25 & 100\,000 & 0,71 & 0,720 & 0,611 & 0,585 \\
+    0,30 &  50\,000 & 0,72 & 0,675 & 0,594 & 0,572 \\
+    0,30 & 100\,000 & 0,72 & 0,711 & 0,603 & 0,575 \\
+    0,40 &  50\,000 & 0,73 & 0,696 & 0,612 & 0,567 \\
+    0,40 & 100\,000 & 0,77 & 0,786 & 0,606 & 0,569 \\
+    0,40 & 200\,000 & 0,75 & 0,725 & 0,593 & 0,553 \\
+    0,40 & 500\,000 & 0,71 & 0,779 & 0,641 & 0,578 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Réplication in-sample.} Nos valeurs in-sample sont du même ordre que celles de l’article
+(0,63 à 0,79, contre 0,65 à 0,77), sans les reproduire exactement. Comme le soupçonne l’énoncé,
+chaque ligne de l’article est sans doute une exécution unique, ce qui suffit à expliquer des
+écarts de quelques points.
+
+\textbf{L’in-sample dépasse l’optimum.} Trois de nos lignes dépassent l’optimum DP de 0,72,
+jusqu’à 0,786, comme trois lignes de l’article (0,73, 0,77 et 0,75). Aucune politique ne pouvant
+faire mieux que la politique optimale, c’est l’estimation $V(W(0), 0)$ qui se trompe. Avec
+$\alpha=0,1$ constant, chaque $Q(s, A)$ reste une moyenne mobile bruitée de ses dernières cibles,
+et le maximum de 15 estimations bruitées surestime la valeur de l’action retenue; ce biais se propage d’une date à l’autre par
+la cible~\eqref{eq:ql}. Plus d’épisodes n’y changent rien : 0,779 après 500\,000 épisodes, alors
+que l’article annonce une convergence vers la DP.
+
+\textbf{Le succès hors échantillon est-il aussi bon ?} Non, il est nettement moins bon. Les onze
+politiques réussissent entre 0,593 et 0,641, soit 1,5 à 18 points de moins que leur in-sample et
+8 à 13 points sous l’étalon. La politique à 0,786 in-sample ne réussit que 0,606, et sur les onze
+lignes, les deux mesures ne sont pas significativement corrélées ($r=0,22$, $p=0,51$) :
+l’in-sample ne permet même pas de classer les politiques. Le succès hors échantillon varie
+d’ailleurs peu d’une ligne à l’autre, quels que soient $\varepsilon$ et le nombre d’épisodes.
+
+\textbf{Faut-il explorer hors échantillon ?} Non. Garder l’exploration réduit le succès dans dix
+lignes sur onze, d’autant plus que $\varepsilon$ est grand : de 3,7 à 6,3 points avec
+$\varepsilon=0,4$, contre $-1,3$ et $+0,4$ point avec $\varepsilon=0,1$. L’exploration sert à
+apprendre ; une fois $Q$ figée, chaque décision aléatoire remplace le portefeuille jugé le
+meilleur par un portefeuille en moyenne moins bon. Dans la suite, le succès hors échantillon est
+donc celui de la politique greedy.

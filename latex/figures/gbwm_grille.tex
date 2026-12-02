@@ -1,0 +1,135 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
+
+% ------------------------------------------------------------------
+% Figure : grille de richesse (101 noeuds) et un épisode simulé
+% Paramètres de la grille
+% ------------------------------------------------------------------
+\def\Wmin{66}   \def\Wmax{568}  \def\Hgoal{200}
+\def\NW{101}    \def\NT{11}     \def\NK{15}
+\def\dx{0.85}            % cm entre deux dates
+\def\GH{9}               % hauteur totale de la grille (cm)
+\pgfmathsetmacro{\dy}{\GH/(\NW-1)}            % cm entre deux noeuds
+% y(W) en échelle log : 0 pour W = 66, \GH pour W = 568
+\newcommand{\wy}[1]{\fpeval{ln((#1)/\Wmin)/ln(\Wmax/\Wmin)*\GH}}
+% Noeud j (0..100) : y = j * dy ; l'objectif H tombe entre j = 51 et j = 52
+\pgfmathsetmacro{\yH}{51.5*\dy}
+
+\definecolor{goal}{RGB}{200,40,40}
+\definecolor{path}{RGB}{20,90,180}
+\definecolor{term}{RGB}{230,140,20}
+\definecolor{fib}{RGB}{40,150,90}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small
+  ]
+
+% ==================================================================
+% (a) GRILLE DE RICHESSE
+% ==================================================================
+\begin{scope}
+  \pgfmathsetmacro{\xT}{(\NT-1)*\dx}
+
+  % zones de récompense à l'horizon
+  \fill[fib!12]  (\xT-0.3,\yH) rectangle (\xT+0.3,\GH);
+  \fill[goal!8]  (\xT-0.3,0)   rectangle (\xT+0.3,\yH);
+  \node[fib!70!black, font=\scriptsize, align=center] at (\xT+0.95,\GH-0.4) {$R=1$\\$W(T)\geq H$};
+  \node[goal!80!black, font=\scriptsize, align=center] at (\xT+0.95,0.4) {$R=0$};
+
+  % noeuds : 101 x 11
+  \foreach \t in {0,...,10}{
+    \foreach \j in {0,...,100}{
+      \fill[black!55] (\t*\dx,\j*\dy) circle (0.55pt);
+    }
+  }
+
+  % objectif H = 200, entre deux noeuds
+  \draw[goal, semithick, dashed] (-0.25,\yH) -- (\xT+0.35,\yH);
+  \node[goal, anchor=east, font=\footnotesize] at (-0.95,\yH) {$H=200$};
+
+  % axe richesse (échelle log)
+  \draw[-{Stealth}] (-0.3,0) -- (-0.3,\GH+0.4)
+      node[above, align=center, font=\footnotesize] {$W$ (échelle log)};
+  \foreach \w in {66,100,150,300,400,568}{
+    \draw (-0.36,{\wy{\w}}) -- (-0.24,{\wy{\w}})
+      node[pos=0, left, font=\scriptsize] {\w};
+  }
+
+  % axe des dates
+  \draw[-{Stealth}] (-0.3,-0.35) -- (\xT+0.6,-0.35) node[right] {$t$};
+  \foreach \t in {0,...,10}{
+    \draw (\t*\dx,-0.41) -- (\t*\dx,-0.29);
+    \node[below, font=\scriptsize] at (\t*\dx,-0.4) {\t};
+  }
+  \node[below, font=\scriptsize] at (\xT,-0.75) {$=T$};
+
+  % --- trajectoires simulées (gris) depuis W(0), t = 0 -------------
+  % 40 épisodes tirés au hasard (portefeuille aléatoire à chaque date), illustratifs
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,24*\dy) -- (2*\dx,27*\dy) -- (3*\dx,29*\dy) -- (4*\dx,29*\dy) -- (5*\dx,38*\dy) -- (6*\dx,40*\dy) -- (7*\dx,43*\dy) -- (8*\dx,48*\dy) -- (9*\dx,48*\dy) -- (10*\dx,50*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,18*\dy) -- (2*\dx,20*\dy) -- (3*\dx,19*\dy) -- (4*\dx,16*\dy) -- (5*\dx,15*\dy) -- (6*\dx,18*\dy) -- (7*\dx,21*\dy) -- (8*\dx,18*\dy) -- (9*\dx,21*\dy) -- (10*\dx,26*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,21*\dy) -- (3*\dx,30*\dy) -- (4*\dx,30*\dy) -- (5*\dx,36*\dy) -- (6*\dx,37*\dy) -- (7*\dx,41*\dy) -- (8*\dx,44*\dy) -- (9*\dx,48*\dy) -- (10*\dx,57*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,25*\dy) -- (2*\dx,27*\dy) -- (3*\dx,37*\dy) -- (4*\dx,44*\dy) -- (5*\dx,47*\dy) -- (6*\dx,51*\dy) -- (7*\dx,55*\dy) -- (8*\dx,58*\dy) -- (9*\dx,65*\dy) -- (10*\dx,66*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,25*\dy) -- (3*\dx,26*\dy) -- (4*\dx,29*\dy) -- (5*\dx,37*\dy) -- (6*\dx,36*\dy) -- (7*\dx,40*\dy) -- (8*\dx,37*\dy) -- (9*\dx,39*\dy) -- (10*\dx,47*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,24*\dy) -- (3*\dx,30*\dy) -- (4*\dx,32*\dy) -- (5*\dx,35*\dy) -- (6*\dx,38*\dy) -- (7*\dx,37*\dy) -- (8*\dx,41*\dy) -- (9*\dx,50*\dy) -- (10*\dx,55*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,26*\dy) -- (2*\dx,28*\dy) -- (3*\dx,31*\dy) -- (4*\dx,36*\dy) -- (5*\dx,40*\dy) -- (6*\dx,39*\dy) -- (7*\dx,41*\dy) -- (8*\dx,41*\dy) -- (9*\dx,49*\dy) -- (10*\dx,50*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,27*\dy) -- (3*\dx,30*\dy) -- (4*\dx,35*\dy) -- (5*\dx,34*\dy) -- (6*\dx,37*\dy) -- (7*\dx,37*\dy) -- (8*\dx,41*\dy) -- (9*\dx,49*\dy) -- (10*\dx,52*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,20*\dy) -- (2*\dx,23*\dy) -- (3*\dx,23*\dy) -- (4*\dx,28*\dy) -- (5*\dx,35*\dy) -- (6*\dx,34*\dy) -- (7*\dx,35*\dy) -- (8*\dx,42*\dy) -- (9*\dx,41*\dy) -- (10*\dx,47*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,24*\dy) -- (3*\dx,24*\dy) -- (4*\dx,32*\dy) -- (5*\dx,36*\dy) -- (6*\dx,37*\dy) -- (7*\dx,36*\dy) -- (8*\dx,45*\dy) -- (9*\dx,50*\dy) -- (10*\dx,53*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,23*\dy) -- (3*\dx,29*\dy) -- (4*\dx,31*\dy) -- (5*\dx,30*\dy) -- (6*\dx,31*\dy) -- (7*\dx,32*\dy) -- (8*\dx,32*\dy) -- (9*\dx,33*\dy) -- (10*\dx,39*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,23*\dy) -- (3*\dx,27*\dy) -- (4*\dx,30*\dy) -- (5*\dx,32*\dy) -- (6*\dx,36*\dy) -- (7*\dx,39*\dy) -- (8*\dx,39*\dy) -- (9*\dx,49*\dy) -- (10*\dx,51*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,24*\dy) -- (3*\dx,31*\dy) -- (4*\dx,33*\dy) -- (5*\dx,36*\dy) -- (6*\dx,41*\dy) -- (7*\dx,47*\dy) -- (8*\dx,48*\dy) -- (9*\dx,53*\dy) -- (10*\dx,60*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,23*\dy) -- (2*\dx,27*\dy) -- (3*\dx,34*\dy) -- (4*\dx,36*\dy) -- (5*\dx,36*\dy) -- (6*\dx,42*\dy) -- (7*\dx,47*\dy) -- (8*\dx,54*\dy) -- (9*\dx,53*\dy) -- (10*\dx,50*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,19*\dy) -- (2*\dx,22*\dy) -- (3*\dx,20*\dy) -- (4*\dx,16*\dy) -- (5*\dx,19*\dy) -- (6*\dx,22*\dy) -- (7*\dx,22*\dy) -- (8*\dx,20*\dy) -- (9*\dx,20*\dy) -- (10*\dx,18*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,27*\dy) -- (3*\dx,28*\dy) -- (4*\dx,28*\dy) -- (5*\dx,31*\dy) -- (6*\dx,32*\dy) -- (7*\dx,35*\dy) -- (8*\dx,42*\dy) -- (9*\dx,47*\dy) -- (10*\dx,50*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,18*\dy) -- (2*\dx,20*\dy) -- (3*\dx,23*\dy) -- (4*\dx,26*\dy) -- (5*\dx,31*\dy) -- (6*\dx,34*\dy) -- (7*\dx,35*\dy) -- (8*\dx,33*\dy) -- (9*\dx,34*\dy) -- (10*\dx,36*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,22*\dy) -- (3*\dx,31*\dy) -- (4*\dx,34*\dy) -- (5*\dx,38*\dy) -- (6*\dx,40*\dy) -- (7*\dx,45*\dy) -- (8*\dx,48*\dy) -- (9*\dx,54*\dy) -- (10*\dx,55*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,18*\dy) -- (2*\dx,20*\dy) -- (3*\dx,18*\dy) -- (4*\dx,26*\dy) -- (5*\dx,28*\dy) -- (6*\dx,34*\dy) -- (7*\dx,27*\dy) -- (8*\dx,32*\dy) -- (9*\dx,35*\dy) -- (10*\dx,35*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,27*\dy) -- (3*\dx,30*\dy) -- (4*\dx,41*\dy) -- (5*\dx,42*\dy) -- (6*\dx,39*\dy) -- (7*\dx,45*\dy) -- (8*\dx,53*\dy) -- (9*\dx,55*\dy) -- (10*\dx,60*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,24*\dy) -- (3*\dx,28*\dy) -- (4*\dx,31*\dy) -- (5*\dx,33*\dy) -- (6*\dx,40*\dy) -- (7*\dx,43*\dy) -- (8*\dx,46*\dy) -- (9*\dx,48*\dy) -- (10*\dx,54*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,24*\dy) -- (3*\dx,23*\dy) -- (4*\dx,26*\dy) -- (5*\dx,31*\dy) -- (6*\dx,32*\dy) -- (7*\dx,31*\dy) -- (8*\dx,37*\dy) -- (9*\dx,41*\dy) -- (10*\dx,42*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,23*\dy) -- (2*\dx,23*\dy) -- (3*\dx,32*\dy) -- (4*\dx,35*\dy) -- (5*\dx,35*\dy) -- (6*\dx,38*\dy) -- (7*\dx,38*\dy) -- (8*\dx,44*\dy) -- (9*\dx,49*\dy) -- (10*\dx,57*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,23*\dy) -- (2*\dx,35*\dy) -- (3*\dx,36*\dy) -- (4*\dx,36*\dy) -- (5*\dx,46*\dy) -- (6*\dx,52*\dy) -- (7*\dx,53*\dy) -- (8*\dx,54*\dy) -- (9*\dx,57*\dy) -- (10*\dx,61*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,24*\dy) -- (3*\dx,27*\dy) -- (4*\dx,32*\dy) -- (5*\dx,36*\dy) -- (6*\dx,40*\dy) -- (7*\dx,44*\dy) -- (8*\dx,42*\dy) -- (9*\dx,47*\dy) -- (10*\dx,51*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,16*\dy) -- (2*\dx,18*\dy) -- (3*\dx,24*\dy) -- (4*\dx,32*\dy) -- (5*\dx,32*\dy) -- (6*\dx,32*\dy) -- (7*\dx,35*\dy) -- (8*\dx,34*\dy) -- (9*\dx,33*\dy) -- (10*\dx,41*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,26*\dy) -- (2*\dx,28*\dy) -- (3*\dx,31*\dy) -- (4*\dx,32*\dy) -- (5*\dx,32*\dy) -- (6*\dx,30*\dy) -- (7*\dx,33*\dy) -- (8*\dx,38*\dy) -- (9*\dx,36*\dy) -- (10*\dx,37*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,23*\dy) -- (2*\dx,25*\dy) -- (3*\dx,29*\dy) -- (4*\dx,28*\dy) -- (5*\dx,33*\dy) -- (6*\dx,37*\dy) -- (7*\dx,43*\dy) -- (8*\dx,49*\dy) -- (9*\dx,51*\dy) -- (10*\dx,53*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,27*\dy) -- (2*\dx,29*\dy) -- (3*\dx,31*\dy) -- (4*\dx,35*\dy) -- (5*\dx,37*\dy) -- (6*\dx,44*\dy) -- (7*\dx,52*\dy) -- (8*\dx,55*\dy) -- (9*\dx,57*\dy) -- (10*\dx,59*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,20*\dy) -- (2*\dx,21*\dy) -- (3*\dx,21*\dy) -- (4*\dx,20*\dy) -- (5*\dx,25*\dy) -- (6*\dx,23*\dy) -- (7*\dx,24*\dy) -- (8*\dx,24*\dy) -- (9*\dx,25*\dy) -- (10*\dx,35*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,25*\dy) -- (3*\dx,30*\dy) -- (4*\dx,32*\dy) -- (5*\dx,35*\dy) -- (6*\dx,35*\dy) -- (7*\dx,37*\dy) -- (8*\dx,44*\dy) -- (9*\dx,47*\dy) -- (10*\dx,44*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,19*\dy) -- (2*\dx,16*\dy) -- (3*\dx,20*\dy) -- (4*\dx,25*\dy) -- (5*\dx,25*\dy) -- (6*\dx,26*\dy) -- (7*\dx,31*\dy) -- (8*\dx,32*\dy) -- (9*\dx,36*\dy) -- (10*\dx,37*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,19*\dy) -- (2*\dx,19*\dy) -- (3*\dx,31*\dy) -- (4*\dx,33*\dy) -- (5*\dx,36*\dy) -- (6*\dx,40*\dy) -- (7*\dx,48*\dy) -- (8*\dx,47*\dy) -- (9*\dx,47*\dy) -- (10*\dx,47*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,27*\dy) -- (2*\dx,27*\dy) -- (3*\dx,29*\dy) -- (4*\dx,36*\dy) -- (5*\dx,42*\dy) -- (6*\dx,42*\dy) -- (7*\dx,42*\dy) -- (8*\dx,44*\dy) -- (9*\dx,45*\dy) -- (10*\dx,50*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,21*\dy) -- (2*\dx,22*\dy) -- (3*\dx,24*\dy) -- (4*\dx,26*\dy) -- (5*\dx,29*\dy) -- (6*\dx,29*\dy) -- (7*\dx,31*\dy) -- (8*\dx,38*\dy) -- (9*\dx,41*\dy) -- (10*\dx,41*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,20*\dy) -- (2*\dx,21*\dy) -- (3*\dx,21*\dy) -- (4*\dx,26*\dy) -- (5*\dx,30*\dy) -- (6*\dx,32*\dy) -- (7*\dx,32*\dy) -- (8*\dx,35*\dy) -- (9*\dx,39*\dy) -- (10*\dx,42*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,22*\dy) -- (2*\dx,21*\dy) -- (3*\dx,23*\dy) -- (4*\dx,20*\dy) -- (5*\dx,23*\dy) -- (6*\dx,26*\dy) -- (7*\dx,28*\dy) -- (8*\dx,28*\dy) -- (9*\dx,30*\dy) -- (10*\dx,32*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,24*\dy) -- (2*\dx,28*\dy) -- (3*\dx,29*\dy) -- (4*\dx,33*\dy) -- (5*\dx,37*\dy) -- (6*\dx,42*\dy) -- (7*\dx,46*\dy) -- (8*\dx,47*\dy) -- (9*\dx,51*\dy) -- (10*\dx,57*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,18*\dy) -- (2*\dx,23*\dy) -- (3*\dx,31*\dy) -- (4*\dx,35*\dy) -- (5*\dx,40*\dy) -- (6*\dx,42*\dy) -- (7*\dx,47*\dy) -- (8*\dx,45*\dy) -- (9*\dx,46*\dy) -- (10*\dx,54*\dy);
+  \draw[black!30, line width=0.4pt] (0*\dx,19*\dy) -- (1*\dx,23*\dy) -- (2*\dx,31*\dy) -- (3*\dx,35*\dy) -- (4*\dx,37*\dy) -- (5*\dx,38*\dy) -- (6*\dx,43*\dy) -- (7*\dx,47*\dy) -- (8*\dx,55*\dy) -- (9*\dx,58*\dy) -- (10*\dx,62*\dy);
+
+  % étiquette des probabilités de transition (sous les trajectoires)
+  \node[path, font=\scriptsize, align=left, anchor=west, fill=white, fill opacity=0.85, text opacity=1, inner sep=1.5pt]
+       (ptrans) at (4.6*\dx,7*\dy)
+       {$p\big(W_j \mid W_i,\mu_k\big)$ \ (10)\\[-1pt]
+        \textcolor{black!60}{tirée par l'environnement}};
+
+  % --- un épisode mis en évidence (bleu, gras) ------------------------
+  \def\pathnodes{19/0,24/1,22/2,30/3,35/4,37/5,41/6,46/7,50/8,49/9,56/10}
+  \foreach \j/\t [remember=\j as \jp (initially 19), remember=\t as \tp (initially 0)] in \pathnodes{
+    \ifnum\t>0
+      \draw[path, very thick] (\tp*\dx,\jp*\dy) -- (\t*\dx,\j*\dy);
+    \fi
+  }
+  \foreach \j/\t in \pathnodes{
+    \fill[path] (\t*\dx,\j*\dy) circle (1.6pt);
+  }
+    \node[path, font=\footnotesize, anchor=north west] at (0.05,19*\dy-0.05) {$W(0)$};
+  \node[path, font=\scriptsize, anchor=south] at (\xT,56*\dy+0.08) {$W(T)$};
+
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -259,6 +259,21 @@ resume_graines <- function(results) {
   }))
 }
 
+# Corrélation de Pearson entre la mesure in-sample V(W0, 0) et le succès hors échantillon
+# (politique gloutonne), par groupe de configurations (`by`, NULL : un seul groupe).
+# Retourne n, r, son intervalle de confiance à 95 % et la p-valeur du test r = 0.
+# Une corrélation faible signifie que l'in-sample ne permet pas de classer les politiques.
+correlation_in_oos <- function(results, by = NULL) {
+  label <- if (is.null(by)) rep("toutes", nrow(results))
+           else do.call(paste, c(lapply(results[by], format, scientific = FALSE, trim = TRUE), sep = ", "))
+  groups <- split(results, factor(label, levels = unique(label)))
+  do.call(rbind, lapply(names(groups), function(g) {
+    test <- cor.test(groups[[g]]$in_sample, groups[[g]]$oos_greedy)
+    data.frame(groupe = g, n = nrow(groups[[g]]), r = unname(test$estimate),
+               ci_low = test$conf.int[1], ci_high = test$conf.int[2], p_value = test$p.value)
+  }))
+}
+
 # Courbes d'apprentissage : entraîne une politique par ligne de `cases` avec
 # points de contrôle. Retourne une liste de runs (Q, curve) ; curve$time_s est le
 # temps de calcul total du run (entraînement + évaluations aux points de contrôle).
@@ -285,7 +300,9 @@ column_labels <- c(method = "Méthode", epsilon = "epsilon", epsilon_min = "epsi
                    measure = "Mesure", mean = "Moyenne", sd = "Écart-type", min = "Min", max = "Max",
                    in_sample = "In-sample", oos = "Hors éch.", oos_greedy = "Hors éch.",
                    oos_se = "Erreur type", oos_explore = "Hors éch. (exploration)",
-                   time_s = "Temps (s)")
+                   time_s = "Temps (s)", experience = "Expérience", groupe = "Groupe", n = "n",
+                   r = "Corrélation", ci_low = "IC 95 % bas", ci_high = "IC 95 % haut",
+                   p_value = "p-valeur")
 
 # Affiche un tableau avec titre, colonnes renommées et nombres arrondis à 3 décimales.
 affiche_tableau <- function(df, title) {

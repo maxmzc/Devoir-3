@@ -32,7 +32,7 @@ scale <- if (full_run) 1 else 0.1              # facteur appliqué à tous les n
 nb_episodes <- function(n) as.integer(round(n * scale))
 
 # ---- Graines ----
-seed_train <- 123                              # entraînements (résultats reproductibles)
+seed_train <- 1234                              # entraînements (résultats reproductibles)
 seed_oos <- 2026                               # tests hors échantillon : graine DIFFÉRENTE -> nouvelles trajectoires
 set.seed(seed_train)
 
@@ -116,6 +116,12 @@ affiche_tableau(res_replication[c("epsilon", "epochs", "article", "in_sample", "
             "1. Réplication du tableau 1 (QL, alpha = 0.1 constant)")
 affiche_tableau(resume_graines(res_seeds),
             paste("2. Variabilité sur", n_seeds, "graines (QL, epsilon = 0.3, alpha = 0.1 constant)"))
+
+# Corrélation in-sample / hors échantillon : entre les lignes du tableau 1 (configurations
+# différentes) et entre graines à réglages identiques (une ligne par nombre d'épisodes).
+correlations <- rbind(cbind(experience = "1. Réplication", correlation_in_oos(res_replication)),
+                      cbind(experience = "2. Graines (épisodes)", correlation_in_oos(res_seeds, "epochs")))
+affiche_tableau(correlations, "Corrélation entre in-sample et succès hors échantillon (Pearson)")
 affiche_tableau(moyennes_par_groupe(res_comparison, c("method", "epsilon", "alpha", "epochs")),
             paste("3. QL vs SARSA, alpha par paquets (moyennes sur", n_reps, "répétitions)"))
 affiche_tableau(valeurs_finales(runs)[c("method", "schedule", "epochs", "in_sample", "oos", "time_s")],
@@ -143,6 +149,7 @@ if (save_results) {
                dp_benchmark = dp_benchmark, grid = grid,
                replication = res_replication,      # 1. tableau 1 de l'article
                seeds = res_seeds,                  # 2. variabilité selon la graine
+               correlations = correlations,        # corrélation in-sample / hors échantillon (1 et 2)
                comparison = res_comparison,        # 3. QL vs SARSA
                runs = runs,                        # 4. schémas alpha (Q et courbes)
                run_long = run_long,                # 5. entraînement long (Q et courbes)

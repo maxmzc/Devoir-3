@@ -1,0 +1,45 @@
+% Section 2.3 : Variabilité selon la seed
+
+\clearpage
+\subsection{Variabilité selon la seed}
+\label{sec:etape2}
+
+Pour savoir si l’écart avec l’article tient au hasard, nous avons répété ses réglages (QL,
+$\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,000 épisodes
+(tableau~\ref{tab:graines}, figure~\ref{fig:graines}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Réglages de l’article sur 50 seeds (QL, $\varepsilon=0,3$, $\alpha=0,1$ constant).
+           Dernière colonne : nombre de seeds dont la valeur dépasse le 0,72 de l’article.}
+  \label{tab:graines}
+  \begin{tabular}{rlccccc}
+    \toprule
+    Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ \\
+    \midrule
+     50\,000 & In-sample & 0,678 & 0,015 & 0,646 & 0,714 &  0 \\
+     50\,000 & Hors éch. & 0,596 & 0,015 & 0,551 & 0,626 &  0 \\
+    100\,000 & In-sample & 0,705 & 0,019 & 0,666 & 0,754 & 13 \\
+    100\,000 & Hors éch. & 0,604 & 0,013 & 0,571 & 0,628 &  0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{4_distribution_graines.pdf}
+  \caption{Distribution du taux de succès sur 50 seeds, in-sample (orange) et hors
+           échantillon (bleu). Chaque point est une seed ; la ligne pointillée est le 0,72 de
+           l’article et de la DP.}
+  \label{fig:graines}
+\end{figure}
+
+\textbf{Le 0,72 de l’article est exceptionnel.} À 50\,000 épisodes, aucune seed ne l’atteint
+(maximum 0,714), ce qui appuie l’hypothèse d’une exécution unique et favorable. À 100\,000
+épisodes, 13 seeds sur 50 le dépassent, jusqu’à 0,754.
+
+\textbf{L’in-sample s’éloigne de la réalité.} Doubler l’entraînement fait monter l’in-sample de
+0,678 à 0,705, mais le succès hors échantillon de 0,8 point seulement (0,596 puis 0,604) : l’écart
+moyen passe de 8,2 à 10,1 points, et aucune des 100 politiques ne réussit aussi bien que son
+in-sample (écart minimal de 4,5 points).
+

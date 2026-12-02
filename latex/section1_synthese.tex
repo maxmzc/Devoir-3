@@ -1,4 +1,4 @@
-% Partie 1 : synthèse du GBWM et du Q-learning (texte du rapport Word, converti sans modification)
+% Partie 1 : synthèse du GBWM et du Q-learning (texte du rapport Word, converti puis corrigé)
 
 \section{Synthèse : le GBWM et le Q-learning}
 
@@ -8,8 +8,8 @@ Ce travail vise à comprendre, répliquer, puis tester la méthodologie dévelop
 (2020) dans le cadre du \emph{Goals-Based Wealth Management} (GBWM). Contrairement à l'approche
 classique de Markowitz (1952), qui choisit en une seule période le portefeuille minimisant le
 risque pour un rendement espéré donné, le GBWM définit la politique de placement afin de
-maximiser la probabilité que la valeur du portefeuille, dénotée $W$, atteigne un objectif
-prédéfini $H$, donc $W\geq H$ à la fin de l’horizon $T$. À chaque année, nous devons choisir un
+maximiser la probabilité que la valeur du portefeuille, notée $W$, atteigne un objectif
+prédéfini $H$, donc $W\geq H$ à la fin de l’horizon $T$. Chaque année, nous devons choisir un
 portefeuille parmi une liste de candidats ayant leur niveau prédéfini de rendement espéré $\mu$
 et risque $\sigma$.
 
@@ -99,8 +99,7 @@ seulement de l’état courant et de l’action choisie, sans mémoire de l’en
 parcourue. L’état est $(W(t), t)$ et l’action est le portefeuille choisi. Une politique $\pi$
 associe une action à chaque état, ce qui correspond aux règles de décision mentionnées plus
 haut. Résoudre le problème de GBWM revient donc à trouver la politique qui maximise la
-probabilité d’atteindre l’objectif $H$. Une trajectoire de richesse est simulée en trois
-étapes :
+probabilité d’atteindre l’objectif $H$. Une trajectoire de richesse est simulée en trois étapes :
 \begin{enumerate}
   \item Nous partons de la richesse initiale $W(0)$ à $t=0$ et nous choisissons l’un des $K$
         portefeuilles candidats $(\mu, \sigma)$ selon la politique en vigueur. Au départ, cette
@@ -115,21 +114,27 @@ probabilité d’atteindre l’objectif $H$. Une trajectoire de richesse est sim
 \end{enumerate}
 Pour limiter la dimension du problème, nous discrétisons la richesse possible. Nous définissons
 d’abord l’étendue des valeurs possibles de la richesse à l’horizon, où
-$\sigma_{\max}=\max_k \sigma_k$ est le plus grand écart-type parmi les portefeuilles candidats :
+$\mu_{\min}$ et $\mu_{\max}$ sont les rendements espérés du portefeuille le plus prudent et du
+plus risqué, et $\sigma_{\max}=\max_k \sigma_k$ le plus grand écart-type parmi les portefeuilles
+candidats :
 \begin{equation}
-  \left[W_{\min}, W_{\max}\right]=\left[W(0)\exp\left(-3\sigma_{\max}\sqrt{T}\right),\;
-  W(0)\exp\left(3\sigma_{\max}\sqrt{T}\right)\right].
+  \begin{aligned}
+    W_{\min}&=W(0)\exp\left[\left(\mu_{\min}-\tfrac{1}{2}\sigma_{\max}^2\right)T-3\sigma_{\max}\sqrt{T}\right],\\
+    W_{\max}&=W(0)\exp\left[\left(\mu_{\max}-\tfrac{1}{2}\sigma_{\max}^2\right)T+3\sigma_{\max}\sqrt{T}\right].
+  \end{aligned}
 \end{equation}
+Cet intervalle couvre donc trois écarts-types de part et d’autre de la dérive des portefeuilles
+extrêmes ; dans l’exemple de l’article, il va d’environ 66 à 568.
 Cet intervalle est découpé en $N=10T+1$ points $W_1<\cdots<W_N$, également espacés en échelle
 logarithmique, soit également espacés sur $[\ln W_{\min}, \ln W_{\max}]$. Par exemple, $T=10$
 donne 101 points. Nous supposons qu’à partir de n’importe quel point, il est possible de passer à
 n’importe quel autre point de la grille à la période suivante, même si la probabilité
-d’atteindre les valeurs extrêmes est très faible, soit que la grille est donc entièrement
-connectée. À partir de la dynamique de la richesse, la probabilité de passer du point $W_i$ au
+d’atteindre les valeurs extrêmes est très faible : la grille est entièrement connectée. À partir de la dynamique de la richesse, la probabilité de passer du point $W_i$ au
 point $W_j$ sous l’action $(\mu, \sigma)$ est :
 \begin{equation}
   \Pr\left[W(t+h)=W_j \mid W(t)=W_i\right]
   =\phi\left(\frac{\ln\left(W_j/W_i\right)-\left(\mu-\frac{1}{2}\sigma^2\right)h}{\sigma\sqrt{h}}\right),
+  \label{eq:transition}
 \end{equation}
 où $\phi$ est la densité de la loi normale centrée réduite. Ces valeurs sont normalisées pour que
 leur somme sur $j$ soit égale à 1, comme dans le code de l’article. Ces probabilités servent
@@ -140,7 +145,7 @@ concepteur. L’approche est donc sans modèle (\emph{model-free}).
 \subsection{Reinforcement Learning et Q-Learning}
 
 Dans le problème de GBWM, nous ne pouvons atteindre l’objectif qu’à l’horizon $T$, donc nous
-définissions la récompense avec $R=1$ si $W(T)\geq H$ et $R=0$ sinon. L’espérance de la
+définissons la récompense avec $R=1$ si $W(T)\geq H$ et $R=0$ sinon. L’espérance de la
 récompense totale sera ainsi la probabilité d’atteindre l’objectif, et $\pi^*$ est la politique
 qui la maximise. Pour la suite, nous notons $s=(W(t), t)$ l’état, et $A$ l’action, soit l’un des
 $K$ portefeuilles candidats. Les méthodes de résolution se distinguent selon que les
@@ -167,7 +172,7 @@ entre l’évaluation d’une politique et son amélioration.
 Lorsque les probabilités de transition sont inconnues, les algorithmes sont dits sans modèle
 (\emph{model-free}). Le MDP est alors résolu à partir de trajectoires simulées par
 l’environnement, et la fonction $Q^*(s, A)$ est estimée selon l’expérience de l’algorithme. La
-fonction $V^*(s)$ n’est plus utile, puisque même lorsqu’elle connue, elle ne permet pas de
+fonction $V^*(s)$ n’est plus utile, puisque même lorsqu’elle est connue, elle ne permet pas de
 calculer la politique optimale sans connaître la dynamique sous-jacente. Cependant, une fois
 $Q^*(s, A)$ connue, la politique optimale s’obtient par une maximisation :
 \begin{equation}
@@ -211,19 +216,28 @@ conçue pour explorer davantage d’états et d’actions, ce qui améliore les 
 Générer les trajectoires avec la politique optimale laisserait des états et des actions
 inexplorés. Deuxièmement, les transitions peuvent être conservées et réutilisées pour améliorer
 les estimations, alors que les méthodes sur politique doivent générer de nouvelles trajectoires
-à chaque changement de politique.
+à chaque changement de politique. La figure~\ref{fig:backup} compare les deux mises à jour.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{backup_ql_sarsa.pdf}
+  \caption{Diagrammes de mise à jour du Q-learning et de SARSA (cercle : état ; point : action ;
+           en rouge, l’action qui entre dans la cible). Le Q-learning retient la meilleure action
+           en $s'$, SARSA celle qui sera réellement jouée. source: généré avec claude}
+  \label{fig:backup}
+\end{figure}
 
 Enfin, lorsque les espaces d’états et d’actions sont discrets et de petite taille, nous pouvons
 maintenir une table des valeurs de $Q$, ce qui est l’approche tabulaire. Dans notre problème,
 l’état a deux dimensions, $W(t)$ et $t$, et l’action en a une, les $K$ portefeuilles, donc $Q$
-est un tensor de dimension trois. Si les espaces sont continus ou très grands, des
+est un tenseur de dimension trois. Si les espaces sont continus ou très grands, des
 approximateurs de fonction comme les réseaux de neurones remplacent la table, par exemple avec
 le Q-learning profond (Mnih et al., 2013) ou les gradients de politique. Nous utilisons ici le
 Q-learning tabulaire.
 
 \subsection{Description de l’algorithme}
 
-Nous résolvons le problème par Q-learning tabulaire. La fonction $Q$ est stockée dans un tensor
+Nous résolvons le problème par Q-learning tabulaire. La fonction $Q$ est stockée dans un tenseur
 indexé par la richesse sur la grille $W_1, \ldots, W_N$, par la date $t=0, \ldots, T$ et par
 l’action, soit les $K$ portefeuilles. Nous initialisons $Q(s, A)=0$ pour tous les états et toutes
 les actions, nous fixons la richesse initiale $W(0)$, puis nous répétons les étapes suivantes
@@ -255,6 +269,6 @@ et la probabilité maximale d’atteindre l’objectif, notée $V(W(0), 0)$, est
 \end{equation}
 Das et Varma utilisent $\alpha=0,1$, $\gamma=1$, puisque la récompense n’est versée qu’à
 l’horizon et qu’aucune actualisation n’est nécessaire, $\varepsilon=0,3$ et 105\,000 épisodes.
-Pour vérifier la convergence, ils suivent la somme des carrés des différences entre les tensors
+Pour vérifier la convergence, ils suivent la somme des carrés des différences entre les tenseurs
 $Q$ de deux épisodes consécutifs. Cette somme devient très petite et se stabilise vers 50\,000
 épisodes, mais ils en exécutent 55\,000 de plus pour s’assurer de la convergence.
