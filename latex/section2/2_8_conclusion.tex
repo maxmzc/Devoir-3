@@ -1,0 +1,44 @@
+% Section 2.8 : Conclusion
+
+\subsection{Conclusion}
+\label{sec:conclusion}
+
+Ce travail vise à répliquer l’approche de Das et Varma (2020), à l’étendre à SARSA et à évaluer
+hors échantillon les politiques apprises selon l’exploration et le taux d’apprentissage.
+
+Nous obtenons des valeurs in-sample du même ordre que celles de l’article, mais cette mesure ne
+permet pas d’évaluer une politique. Biaisée vers le haut par l’opérateur de maximisation, elle
+dépasse même l’optimum de la DP. Les valeurs de l’article se situent dans le haut de nos
+distributions sur 10 seeds, ce qui suggère des exécutions uniques et favorables. Hors échantillon,
+sans exploration, les politiques obtenues avec les réglages de l’article réussissent environ 60\,\%
+du temps, soit environ 12\,\% sous l’étalon, et garder l’exploration ne fait que dégrader ce
+résultat.
+
+SARSA, qui estime la valeur de la politique $\varepsilon$-greedy suivie plutôt que $Q^*$, produit
+un in-sample plus faible et non comparable à l’étalon. Hors échantillon, il fait moins bien que le
+Q-learning dans 23 paires d’exécutions sur 27, car sa cible, qui inclut l’action aléatoire jouée,
+est plus bruitée. Cet avantage du Q-learning disparaît toutefois lorsque $\alpha$ est grand, son
+biais de maximisation le pénalisant alors autant que le bruit pénalise SARSA. Les deux méthodes
+n’ont d’ailleurs pas les mêmes réglages optimaux, SARSA profitant d’un $\alpha$ et d’un
+$\varepsilon$ plus élevés que le Q-learning, qui reste la meilleure des deux méthodes avec un taux
+d’apprentissage modéré.
+
+Le taux d’apprentissage est le paramètre déterminant. Constant, il empêche la convergence. Avec
+$1/k$, il s’annule trop vite, et avec $1/N$, il sous-estime fortement les valeurs. Le schéma par
+paquets suggéré par l’énoncé est le meilleur pour le Q-learning, qui atteint 0,675 après
+500\,000 épisodes, à 4,5\,\% de l’étalon, un succès qui ne progresse presque plus. L’exploration
+aide surtout lorsque $\alpha$ est petit.
+
+Ces résultats doivent toutefois être nuancés. Dans cet exemple, détenir en permanence le
+portefeuille le plus risqué réussit déjà 0,704 hors échantillon, soit davantage que notre
+meilleure politique apprise (0,675). L’objectif étant ambitieux, l’investisseur doit prendre
+beaucoup de risque la plupart du temps, et une politique dynamique ne peut faire mieux qu’en
+réduisant ce risque une fois l’objectif presque atteint. La DP elle-même ne dépasse d’ailleurs
+cette règle simple que de 1,6 point. La valeur ajoutée d’une politique dynamique repose donc sur
+de faibles écarts entre portefeuilles voisins, que le Q-learning peine à distinguer de son bruit
+d’estimation. Des travaux futurs pourraient atténuer ce problème avec le double Q-learning, qui
+élimine le biais de maximisation , ou en lissant $Q$ entre
+nœuds de richesse voisins. Il serait aussi intéressant d’étudier la sensibilité des résultats à
+la grille de richesse que nous avons conservée telle que dans l'article. En effet une grille plus fine ou des bornes
+plus larges rapprocheraient le problème discret du problème continu, mais agrandiraient la table
+$Q$ et modifieraient l’étalon DP lui-même.

@@ -58,6 +58,7 @@ legende_bas <- function(...) {
 # Graphique 1 : taux de succès selon le nombre d'épisodes. Un petit panneau par
 # (méthode, schéma) : une ligne par méthode, une colonne par schéma d'apprentissage.
 # Hors échantillon (politique gloutonne) en bleu plein, in-sample V(W0, 0) en orange tirets.
+# S'il y a plusieurs répétitions : ligne = moyenne, bande = min-max sur les répétitions.
 graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
   # Toutes les courbes empilées dans un seul tableau
   curves <- NULL
@@ -76,8 +77,15 @@ graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
         d <- curves[curves$method == m & curves$schedule == sch, ]
         panneau_vide(range(curves$epoch) / 1000, ylim, "Épisodes (milliers)", "Taux de succès",
                      bquote(.(m) * ",  " * .(schedule_titres[[sch]])), dp_benchmark)
-        lines(d$epoch / 1000, d$oos, col = col_series[1], lwd = 2)
-        lines(d$epoch / 1000, d$in_sample, col = col_series[2], lwd = 2, lty = 2)
+        ep <- sort(unique(d$epoch))
+        for (mesure in c("oos", "in_sample")) {
+          col <- if (mesure == "oos") col_series[1] else col_series[2]
+          lo <- tapply(d[[mesure]], d$epoch, min)
+          hi <- tapply(d[[mesure]], d$epoch, max)
+          polygon(c(ep, rev(ep)) / 1000, c(lo, rev(hi)), col = adjustcolor(col, 0.2), border = NA)
+          lines(ep / 1000, tapply(d[[mesure]], d$epoch, mean), col = col, lwd = 2,
+                lty = if (mesure == "oos") 1 else 2)
+        }
       }
     }
     legende_bas(legend = c("hors échantillon", "in-sample", "étalon DP"),
@@ -85,44 +93,34 @@ graph_courbes_apprentissage <- function(runs, dp_benchmark, file) {
   })
 }
 
-# Graphique 2 : succès hors échantillon selon epsilon, moyenne +/- un écart-type
-# sur les répétitions. Un panneau par valeur de alpha, une couleur par méthode.
-graph_succes_vs_epsilon <- function(results, dp_benchmark, file) {
-  # Moyenne et écart-type des répétitions, pour chaque triplet (alpha, epsilon, méthode)
-  stats <- NULL
-  for (a in sort(unique(results$alpha))) {
-    for (e in sort(unique(results$epsilon))) {
-      for (meth in sort(unique(results$method))) {
-        x <- results$oos_greedy[results$alpha == a & results$epsilon == e & results$method == meth]
-        if (length(x) == 0) next                 # combinaison absente des résultats
-        stats <- rbind(stats, data.frame(method = meth, epsilon = e, alpha = a,
-                                         mean = mean(x), sd = sd(x)))
-      }
-    }
-  }
-  m <- stats$mean
-  s <- stats$sd
-  methods <- unique(stats$method)
-  ylim <- range(m - s, m + s, dp_benchmark, na.rm = TRUE)
-  dodge <- 0.01 * c(-1, 1)                     # décalage horizontal pour ne pas superposer les méthodes
+# Graphique 2 : écart de succès hors échantillon QL - SARSA selon epsilon, une couleur par
+# alpha initial. Une paire = QL et SARSA avec les mêmes (alpha, epsilon, répétition) : un point
+# par paire, une ligne pour l'écart moyen. Au-dessus de 0, le Q-learning fait mieux.
+graph_ecart_ql_sarsa <- function(results, file) {
+  ql <- results[results$method == "QL", ]
+  sarsa <- results[results$method == "SARSA", ]
+  cle <- function(d) paste(d$alpha, d$epsilon, d$rep)  # identifie une paire
+  ql$ecart <- ql$oos_greedy - sarsa$oos_greedy[match(cle(ql), cle(sarsa))]
+  alphas <- sort(unique(ql$alpha))
+  eps <- sort(unique(ql$epsilon))
+  dodge <- 0.015 * (seq_along(alphas) - (length(alphas) + 1) / 2)  # décalage pour ne pas superposer les alpha
+  ylim <- range(0, ql$ecart)
   
-  affiche_et_enregistre(file, 9, 4.5, function() {
-    style_graphique(mfrow = c(1, length(unique(stats$alpha))), mar = c(4.2, 4.2, 2.5, 1), oma = c(2, 0, 0, 0))
-    for (a in unique(stats$alpha)) {
-      panneau_vide(range(stats$epsilon) + c(-0.05, 0.05), ylim, expression("Exploration " * epsilon),
-                   "Taux de succès hors échantillon", paste("alpha initial =", a), dp_benchmark)
-      for (j in seq_along(methods)) {
-        k <- stats$alpha == a & stats$method == methods[j]
-        x <- stats$epsilon[k] + dodge[j]
-        bar <- s[k] > 0                        # pas de barre si l'écart-type est nul
-        arrows(x[bar], (m[k] - s[k])[bar], x[bar], (m[k] + s[k])[bar],
-               angle = 90, code = 3, length = 0.03, col = col_series[j])
-        lines(x, m[k], col = col_series[j], lwd = 1)
-        points(x, m[k], col = col_series[j], pch = 19, cex = 1.2)
-      }
+  affiche_et_enregistre(file, 7, 4.5, function() {
+    style_graphique(mar = c(4.2, 4.6, 1, 1), oma = c(2, 0, 0, 0))
+    plot(NA, xlim = range(eps) + c(-0.05, 0.05), ylim = ylim, xaxt = "n",
+         xlab = expression("Exploration " * epsilon), ylab = "Écart de succès QL - SARSA")
+    axis(1, at = eps)
+    abline(h = pretty(ylim), col = col_grid, lwd = 0.5)
+    abline(h = 0, col = col_dp, lwd = 1.5)            # 0 : les deux méthodes font aussi bien
+    for (j in seq_along(alphas)) {
+      d <- ql[ql$alpha == alphas[j], ]
+      points(d$epsilon + dodge[j], d$ecart, pch = 19, cex = 0.8, col = adjustcolor(col_series[j], 0.6))
+      moyenne <- tapply(d$ecart, d$epsilon, mean)
+      lines(eps + dodge[j], moyenne[as.character(eps)], col = col_series[j], lwd = 2)
     }
-    legende_bas(legend = c(methods, "étalon DP"), col = c(col_series[seq_along(methods)], col_dp),
-                lty = c(rep(NA, length(methods)), 3), pch = c(rep(19, length(methods)), NA), lwd = 1.5)
+    legende_bas(legend = as.expression(lapply(alphas, function(a) bquote(alpha ~ "initial" == .(a)))),
+                col = col_series[seq_along(alphas)], pch = 19, lty = 1, lwd = 2)
   })
 }
 
@@ -160,7 +158,8 @@ graph_cartes_politique <- function(runs, grid, G, file) {
   }
   rows <- min(which(informatif)):max(which(informatif))
   
-  affiche_et_enregistre(file, 9, 8, function() {
+  hauteur <- if (length(runs) > 2) 8 else 4.5   # une ou deux lignes de cartes
+  affiche_et_enregistre(file, 9, hauteur, function() {
     layout(cbind(matrix(seq_along(runs), ncol = 2, byrow = TRUE), length(runs) + 1),
            widths = c(1, 1, 0.25))
     style_graphique(mar = c(4.2, 4.5, 2.5, 1), oma = c(2, 0, 0, 0))
@@ -179,31 +178,41 @@ graph_cartes_politique <- function(runs, grid, G, file) {
   })
 }
 
-# Graphique 4 : distribution, sur plusieurs graines, du succès in-sample et hors
-# échantillon pour les réglages de l'article. Une boîte par mesure et par nombre
-# d'épisodes ; chaque point est une graine. La ligne pointillée est le 0,72
-# rapporté par l'article (in-sample) et par le DP.
+# Graphique 4 : réplication de chaque ligne du tableau 1 sur plusieurs graines. Un panneau
+# par nombre d'épisodes, epsilon en abscisse ; pour chaque epsilon, une boîte in-sample (orange)
+# et une boîte hors échantillon (bleu), avec un point par graine ; croix noire : valeur de l'article.
 graph_distribution_graines <- function(results, dp_benchmark, file) {
-  # Deux boîtes par nombre d'épisodes : in-sample puis hors échantillon
-  groups <- list()
-  for (e in sort(unique(results$epochs))) {
-    d <- results[results$epochs == e, ]
-    groups[[paste0("in-sample\n", e / 1000, "K")]] <- d$in_sample
-    groups[[paste0("hors éch.\n", e / 1000, "K")]] <- d$oos_greedy
-  }
-  cols <- rep(col_series[2:1], length.out = length(groups))   # orange : in-sample, bleu : hors éch.
-  ylim <- range(unlist(groups), dp_benchmark)
-  at   <- seq_along(groups)
+  episodes <- sort(unique(results$epochs))
+  ylim <- range(results$in_sample, results$oos_greedy, results$article, dp_benchmark)
+  dodge <- 0.2                                 # décalage in-sample / hors échantillon
   
-  affiche_et_enregistre(file, 7, 4.5, function() {
-    style_graphique(mar = c(4.8, 4.2, 1, 1))                         # un peu plus de place pour 2 lignes
-    panneau_vide(c(0.5, length(groups) + 0.5), ylim, "", "Taux de succès", "", dp_benchmark,
-                 x_axis = FALSE)                             
-    boxplot(groups, at = at, add = TRUE, col = adjustcolor(cols, 0.25), border = cols,
-            outline = FALSE, axes = FALSE, boxwex = 0.5)
-    stripchart(groups, at = at, add = TRUE, vertical = TRUE, method = "jitter", jitter = 0.08,
-               pch = 19, cex = 0.7, col = cols)
-    axis(1, at = at, labels = names(groups), tick = FALSE, lwd = 0,
-         padj = 0.5, mgp = c(3, 1.3, 0))                        # étiquettes tracées une seule fois
+  affiche_et_enregistre(file, 9, 7, function() {
+    style_graphique(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 1), oma = c(2.5, 0, 0, 0))
+    for (e in episodes) {
+      d <- results[results$epochs == e, ]
+      eps <- sort(unique(d$epsilon))
+      panneau_vide(c(0.5, length(eps) + 0.5), ylim, expression("Exploration " * epsilon),
+                   "Taux de succès", paste(format(e, big.mark = " ", scientific = FALSE), "épisodes"),
+                   dp_benchmark, x_axis = FALSE)
+      axis(1, at = seq_along(eps), labels = format(eps, nsmall = 2))
+      # Une liste de valeurs par boîte : in-sample puis hors échantillon pour chaque epsilon
+      groups <- list()
+      at <- NULL
+      for (j in seq_along(eps)) {
+        k <- d$epsilon == eps[j]
+        groups <- c(groups, list(d$in_sample[k], d$oos_greedy[k]))
+        at <- c(at, j - dodge, j + dodge)
+      }
+      cols <- rep(col_series[2:1], length(eps))  # orange : in-sample, bleu : hors éch.
+      boxplot(groups, at = at, add = TRUE, col = adjustcolor(cols, 0.25), border = cols,
+              outline = FALSE, axes = FALSE, boxwex = 0.3)
+      stripchart(groups, at = at, add = TRUE, vertical = TRUE, method = "jitter", jitter = 0.05,
+                 pch = 19, cex = 0.6, col = cols)
+      article <- d[!duplicated(d$epsilon), ]   # une valeur publiée par epsilon
+      points(match(article$epsilon, eps) - dodge, article$article, pch = 4, cex = 1.6, lwd = 2.5)
+    }
+    legende_bas(legend = c("in-sample", "hors échantillon", "article", "étalon DP"),
+                col = c(col_series[2:1], "black", col_dp), pch = c(15, 15, 4, NA),
+                lty = c(NA, NA, NA, 3), lwd = c(NA, NA, 2.5, 1.5))
   })
 }

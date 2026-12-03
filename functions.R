@@ -341,16 +341,20 @@ moyennes_par_groupe <- function(results, by) {
   tableau
 }
 
-# Statistiques sur les graines : pour chaque nombre d'épisodes, une ligne pour
-# l'in-sample et une ligne pour le hors échantillon.
+# Statistiques sur les graines : pour chaque ligne du tableau 1 (epsilon, épisodes), une ligne
+# pour l'in-sample et une ligne pour le hors échantillon. n_article : nombre de graines dont
+# la valeur atteint celle publiée par l'article (colonne `article` de `results`).
 resume_graines <- function(results) {
+  label <- etiquette_groupe(results, c("epsilon", "epochs"))
   tableau <- NULL
-  for (e in sort(unique(results$epochs))) {
-    d <- results[results$epochs == e, ]        # toutes les graines pour ce nombre d'épisodes
+  for (g in unique(label)) {
+    d <- results[label == g, ]                 # toutes les graines de cette ligne du tableau 1
     for (mesure in c("in-sample", "hors éch.")) {
       if (mesure == "in-sample") x <- d$in_sample else x <- d$oos_greedy
-      tableau <- rbind(tableau, data.frame(epochs = e, measure = mesure,
+      tableau <- rbind(tableau, data.frame(epsilon = d$epsilon[1], epochs = d$epochs[1],
+                                           measure = mesure, article = d$article[1],
                                            mean = mean(x), sd = sd(x), min = min(x), max = max(x),
+                                           n_article = sum(x >= d$article[1]),
                                            time_s = mean(d$time_s)))
     }
   }
@@ -384,13 +388,47 @@ valeurs_finales <- function(runs) {
   tableau
 }
 
+# Repères : succès hors échantillon des 15 politiques statiques (toujours le même portefeuille)
+# et de la politique aléatoire, sur les mêmes trajectoires que les politiques apprises.
+# Une table Q qui vaut 1 pour le portefeuille k et 0 ailleurs fait toujours choisir k.
+GBWM_reperes <- function(grid, G, n_sim, mu_vals, sig_vals, seed) {
+  Q <- array(0, dim = c(length(grid$W), grid$horizon + 1, length(mu_vals)))
+  succes <- numeric(length(mu_vals))
+  for (k in seq_along(mu_vals)) {
+    Q_k <- Q
+    Q_k[, , k] <- 1
+    succes[k] <- GBWM_succes_hors_echantillon(Q_k, grid, G, n_sim, seed = seed)
+  }
+  aleatoire <- GBWM_succes_hors_echantillon(Q, grid, G, n_sim, epsilon = 1, seed = seed)
+  rbind(data.frame(portefeuille = as.character(seq_along(mu_vals)), mu = mu_vals, sigma = sig_vals,
+                   croissance = mu_vals - sig_vals^2 / 2, oos_greedy = succes),
+        data.frame(portefeuille = "aléatoire", mu = NA, sigma = NA, croissance = NA, oos_greedy = aleatoire))
+}
+
+# Valeurs finales moyennes et écarts-types sur les répétitions, par (méthode, schéma).
+resume_valeurs_finales <- function(runs) {
+  final <- valeurs_finales(runs)
+  label <- etiquette_groupe(final, c("method", "schedule"))
+  tableau <- NULL
+  for (g in unique(label)) {
+    d <- final[label == g, ]
+    tableau <- rbind(tableau, data.frame(method = d$method[1], schedule = d$schedule[1], n = nrow(d),
+                                         in_sample = mean(d$in_sample), in_sample_sd = sd(d$in_sample),
+                                         oos = mean(d$oos), oos_sd = sd(d$oos), time_s = mean(d$time_s)))
+  }
+  tableau
+}
+
 # ---- Affichage des tableaux ----
 
 # Noms de colonnes lisibles pour les tableaux de résultats.
 column_labels <- c(method = "Méthode", epsilon = "epsilon", epsilon_min = "epsilon final",
                    alpha = "alpha", schedule = "Schéma alpha", article = "Article (in-sample)", q0 = "Q initial", epochs = "Épisodes",
                    measure = "Mesure", mean = "Moyenne", sd = "Écart-type", min = "Min", max = "Max",
+                   n_article = ">= article",
                    in_sample = "In-sample", oos = "Hors éch.", oos_greedy = "Hors éch.",
+                   portefeuille = "Portefeuille", mu = "mu", sigma = "sigma", croissance = "mu - sigma^2/2",
+                   in_sample_sd = "É.-t. in-sample", oos_sd = "É.-t. hors éch.", n = "Répétitions",
                    oos_se = "Erreur type", oos_explore = "Hors éch. (exploration)",
                    time_s = "Temps (s)")
 

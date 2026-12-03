@@ -3,7 +3,20 @@
 \subsection{Schémas du taux d’apprentissage}
 \label{sec:etape4}
 
-L’énoncé recommande de diminuer le taux d’apprentissage au fil de l’entraînement.
+Pour comprendre pourquoi il faut diminuer le taux d’apprentissage, il est utile de réécrire la
+mise à jour~\eqref{eq:ql} sous la forme suivante :
+\begin{equation*}
+  Q(s, A)\leftarrow(1-\alpha)\,Q(s, A)+\alpha\times\text{cible}.
+\end{equation*}
+À chaque mise à jour, $Q(s, A)$ se rapproche donc de la nouvelle cible d’une fraction $\alpha$ de
+l’écart. Comme cette cible dépend de la transition tirée, elle est aléatoire. Lorsque $\alpha$ est
+constant, $Q(s, A)$ correspond en pratique à une moyenne des $1/\alpha$ dernières cibles environ,
+soit une dizaine avec $\alpha=0,1$. Il continue donc d’osciller tout au long de l’entraînement, et
+la politique qui en découle aussi. Lorsque $\alpha$ diminue, au contraire, chaque nouvelle cible
+pèse de moins en moins, et $Q(s, A)$ se stabilise peu à peu autour de la moyenne de toutes les
+cibles passées. C’est pourquoi l’énoncé juge difficile d’obtenir une politique à quelques
+pourcents de l’optimum sans diminuer $\alpha$ au fil des épisodes.
+
 Nous implémentons quatre schémas, où $k$ est le numéro de l’épisode (à ne pas confondre avec
 l’indice des portefeuilles), $N_{\text{ép}}$ le nombre total d’épisodes et $N(s, A)$ le nombre de
 visites du couple (état, action) :
@@ -22,16 +35,16 @@ $\alpha/2$, \ldots, $\alpha/10$ sur 10 paquets d’épisodes, sans devenir presq
 $1/k$.
 
 
-Nous comparons ces quatre schémas avec $\varepsilon=0,3$,
-$\alpha=0,1$ et 100\,000 épisodes, en une seule exécution. La politique est évaluée tous les
-5\,000 épisodes sur les mêmes 2\,000 trajectoires, ce qui donne les courbes d’apprentissage de la
+Nous comparons ces quatre schémas avec $\varepsilon=0,3$, $\alpha=0,1$ et 100\,000 épisodes, en
+répétant chaque entraînement 5 fois. La politique est évaluée tous les 5\,000 épisodes sur les
+mêmes 2\,000 trajectoires, ce qui donne les courbes d’apprentissage de la
 figure~\ref{fig:courbes}, et le tableau~\ref{tab:schemas} présente les valeurs finales.
 
 \begin{table}[H]
   \centering\small
   \caption{Schémas du taux d’apprentissage, valeurs finales après 100\,000 épisodes
-           ($\varepsilon=0,3$, $\alpha$ initial de 0,1, une exécution, hors échantillon sur
-           2\,000 trajectoires, erreur type 0,011).}
+           ($\varepsilon=0,3$, $\alpha$ initial de 0,1, hors échantillon sur 2\,000 trajectoires).
+           Moyennes et écarts-types (entre parenthèses) sur 5 répétitions.}
   \label{tab:schemas}
   \begin{tabular}{l cc c cc}
     \toprule
@@ -39,10 +52,10 @@ figure~\ref{fig:courbes}, et le tableau~\ref{tab:schemas} présente les valeurs 
     \cmidrule(lr){2-3}\cmidrule(lr){5-6}
     Schéma de $\alpha$ & In-sample & Hors éch. & & In-sample & Hors éch. \\
     \midrule
-    Constant                 & 0,708 & 0,626 & & 0,519 & 0,600 \\
-    Par paquets              & 0,621 & 0,641 & & 0,295 & 0,558 \\
-    $\min(\alpha, 1/k)$      & 0,000 & 0,501 & & 0,000 & 0,496 \\
-    $\min(\alpha, 1/N(s,A))$ & 0,142 & 0,611 & & 0,047 & 0,584 \\
+    Constant                 & 0,720 (0,026) & 0,602 (0,006) & & 0,512 (0,007) & 0,590 (0,015) \\
+    Par paquets              & 0,615 (0,007) & 0,638 (0,008) & & 0,295 (0,008) & 0,585 (0,014) \\
+    $\min(\alpha, 1/k)$      & 0,000 (0,000) & 0,507 (0,012) & & 0,000 (0,000) & 0,495 (0,030) \\
+    $\min(\alpha, 1/N(s,A))$ & 0,164 (0,017) & 0,609 (0,011) & & 0,051 (0,003) & 0,598 (0,020) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -53,68 +66,26 @@ figure~\ref{fig:courbes}, et le tableau~\ref{tab:schemas} présente les valeurs 
   \caption{Courbes d’apprentissage selon le schéma du taux d’apprentissage ($\varepsilon=0,3$,
            $\alpha$ initial de 0,1), une ligne par méthode et une colonne par schéma. Bleu plein :
            succès hors échantillon de la politique greedy ; orange tirets : in-sample
-           $V(W(0), 0)$ ; pointillé : étalon DP.}
+           $V(W(0), 0)$ ; pointillé : étalon DP. Ligne : moyenne sur 5 répétitions ; bande :
+           minimum et maximum des répétitions.}
   \label{fig:courbes}
 \end{figure}
 
-Dans la première colonne, avec $\alpha$ constant, l’in-sample du Q-learning monte rapidement,
-dépasse le succès hors échantillon dès 15\,000 épisodes, puis oscille entre 0,67 et 0,72 à partir
-de 50\,000 épisodes. Le succès hors échantillon plafonne au contraire vers 0,60, entre 0,57 et
-0,63. L’écart qui se creuse entre les deux courbes correspond au biais de maximisation décrit à la
-section~\ref{sec:etape1}, et les oscillations montrent que la politique ne converge pas. Pour
-SARSA, le succès oscille entre 0,53 et 0,61, de sorte qu’il dépend du moment où l’entraînement
-s’arrête, alors que l’in-sample monte lentement et reste sous le succès hors échantillon.
+Avec $\alpha$ constant, l’in-sample du Q-learning continue de monter jusqu’à 0,72, alors que son
+succès hors échantillon plafonne vers 0,60 dès 25\,000 épisodes. L’écart entre les deux courbes est
+le biais de maximisation de la section~\ref{sec:etape1}. Avec le schéma par paquets, au contraire,
+les deux courbes montent ensemble et le succès progresse jusqu’à la fin, pour atteindre 0,638. Les
+paquets battent $\alpha$ constant dans les 5 répétitions, de 3,6\,\% en moyenne, un écart
+significatif ($p=0,003$). Pour SARSA, en revanche, ils n’apportent rien.
 
-Dans la deuxième colonne, avec le schéma par paquets, le bruit diminue avec $\alpha$. Les deux
-courbes du Q-learning montent ensemble, et l’in-sample reste sous le succès hors échantillon
-jusqu’à la fin (0,621 contre 0,641). Le succès est alors le meilleur des quatre schémas, mais de
-peu, puisque l’écart avec $\alpha$ constant (0,641 contre 0,626) reste dans le bruit de
-l’évaluation. La courbe est surtout plus stable. À partir de 45\,000 épisodes, le succès reste
-entre 0,62 et 0,65, alors qu’il oscille entre 0,57 et 0,63 avec $\alpha$ constant. Pour SARSA, le
-succès stagne en revanche entre 0,54 et 0,58 dès 10\,000 épisodes.
+Les deux autres schémas illustrent les pièges contre lesquels l’énoncé met en garde. Avec $1/k$, le
+taux devient presque nul après quelques épisodes, et comme $k$ compte les épisodes et non les
+visites, les couples rarement visités n’apprennent presque plus. L’in-sample reste nul et le succès
+reste au niveau du hasard. Avec $1/N(s, A)$, chaque $Q(s, A)$ devient la moyenne de toutes ses
+cibles, y compris les cibles nulles du début. Les valeurs sont fortement sous-estimées, mais leur
+classement reste correct, et le succès atteint environ 0,60.
 
-Dans la troisième colonne, avec $\min(\alpha, 1/k)$, l’in-sample reste nul pendant tout
-l’entraînement et le succès reste plat au niveau du hasard, soit 0,501 et 0,496 contre 0,477 pour
-la politique aléatoire. Comme $k$ compte les épisodes et non les visites, un couple visité une
-fois tous les $m$ épisodes reçoit des pas $m$ fois trop petits, et cet écrasement se multiplie
-sur les 10 dates. Il s’agit du « paramètre presque nul » contre lequel l’énoncé met en garde.
-
-Dans la dernière colonne, avec $\min(\alpha, 1/N(s, A))$, chaque $Q(s, A)$ devient la moyenne de
-toutes ses cibles passées, y compris les cibles nulles du début de l’entraînement. L’in-sample
-monte donc très lentement, jusqu’à 0,142 et 0,047 seulement. Le classement des actions reste
-toutefois correct, puisque le succès progresse régulièrement, de 0,54 à 0,611 pour le Q-learning
-et de 0,51 à 0,584 pour SARSA, sans avoir encore plafonné après 100\,000 épisodes.
-
-Sur la deuxième ligne, l’in-sample de SARSA reste toujours sous son succès hors échantillon, et
-les trois schémas qui apprennent donnent des succès finaux voisins, de 0,558 à 0,600. Nous
-retenons donc le schéma par paquets, le meilleur et le plus stable pour le Q-learning, aux
-sections~\ref{sec:etape3} et~\ref{sec:etape5} à~\ref{sec:etape7}.
-
-Pour mieux comprendre ces politiques, la figure~\ref{fig:cartes} montre le portefeuille choisi
-selon la date et la richesse par quatre d’entre elles. Les cases blanches ont un $Q$ nul, puisque
-ce sont des états jamais visités ou des états depuis lesquels l’objectif n’a jamais été atteint.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\textwidth]{3_cartes_politique.pdf}
-  \caption{Portefeuille choisi selon la date et la richesse, après 100\,000 épisodes
-           ($\varepsilon=0,3$), pour $\alpha$ constant et $\alpha=\min(\alpha, 1/N(s, A))$. Les
-           tirets marquent l’objectif $H=200$.}
-  \label{fig:cartes}
-\end{figure}
-
-Les quatre cartes ont la même allure. La zone colorée forme un cône qui part de la richesse
-initiale à la date 0 et s’élargit avec le temps, à mesure que les trajectoires se dispersent. Nous y
-reconnaissons la logique du GBWM. En fin d’horizon, sous la ligne de l’objectif, le rouge domine,
-car un investisseur en retard doit prendre du risque pour espérer l’atteindre. Juste au-dessus, le
-bleu devient plus fréquent, car il suffit alors de préserver l’acquis. Loin de l’objectif, en haut
-comme en bas du cône, les couleurs se mélangent sans ordre apparent puisque l’objectif y est presque
-acquis ou presque hors d’atteinte, et le choix du portefeuille importe peu.
-
-Cette structure ne se voit toutefois qu’à grande échelle. À l’intérieur du cône, les cartes sont
-rayées. D’un nœud au suivant, la couleur passe souvent du bleu au rouge, alors que deux richesses
-aussi proches devraient appeler le même portefeuille. Même la case de la date 0, que chaque épisode
-met à jour, n’a pas la même couleur d’une carte à l’autre. Ces rayures sont la trace du bruit
-d’estimation, et elles expliquent que nos politiques ne battent pas le portefeuille risqué
-permanent. Celui-ci étant déjà le plus risqué disponible, une politique dynamique ne peut faire
-mieux qu’en réduisant le risque une fois l’objectif dépassé, comme le fait la DP. 
+Les bandes de la figure~\ref{fig:courbes} montrent enfin que, pour un même schéma, le succès varie
+de 2 à 4\,\% d’une répétition à l’autre, de sorte qu’une seule exécution ne suffit pas pour
+départager deux réglages proches. Nous retenons le schéma par paquets, nettement le meilleur pour le
+Q-learning, aux sections~\ref{sec:etape3}, \ref{sec:etape5} et~\ref{sec:etape6}.

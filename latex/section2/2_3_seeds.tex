@@ -4,43 +4,27 @@
 \subsection{Variabilité selon la seed}
 \label{sec:etape2}
 
-Pour savoir si l’écart avec l’article tient au hasard, nous avons répété ses réglages (QL,
-$\varepsilon=0,3$, $\alpha=0,1$ constant) avec 50 seeds, pour 50\,000 et 100\,000 épisodes
-(tableau~\ref{tab:graines}, figure~\ref{fig:graines}).
-
-\begin{table}[H]
-  \centering\small
-  \caption{Réglages de l’article sur 50 seeds (QL, $\varepsilon=0,3$, $\alpha=0,1$ constant).
-           $>0,72$ : nombre de seeds dont la valeur dépasse le 0,72 de l’article. Temps moyen par seed.}
-  \label{tab:graines}
-  \begin{tabular}{rlcccccr}
-    \toprule
-    Épisodes & Mesure & Moyenne & Écart-type & Min & Max & $>0,72$ & Temps (s) \\
-    \midrule
-     50\,000 & In-sample & 0,685 & 0,019 & 0,652 & 0,744 &  3 & 4,0 \\
-     50\,000 & Hors éch. & 0,599 & 0,016 & 0,565 & 0,635 &  0 & 4,0 \\
-    100\,000 & In-sample & 0,708 & 0,019 & 0,678 & 0,746 & 16 & 7,4 \\
-    100\,000 & Hors éch. & 0,600 & 0,014 & 0,571 & 0,636 &  0 & 7,4 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+Pour savoir si l’écart avec l’article tient au hasard, nous avons répété chacune des 11 lignes
+de son tableau 1 (QL, $\alpha=0,1$ constant) avec 10 seeds différentes, soit 110 entraînements
+(figure~\ref{fig:graines}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{4_distribution_graines.pdf}
-  \caption{Distribution du taux de succès sur 50 seeds, in-sample (orange) et hors
-           échantillon (bleu). Chaque point est une seed ; la ligne pointillée est le 0,72 de
-           l’article et de la DP.}
+  \includegraphics[width=\textwidth]{4_distribution_graines.pdf}
+  \caption{Taux de succès sur 10 seeds pour chaque ligne du tableau 1 de l’article (QL,
+           $\alpha=0,1$ constant)}
   \label{fig:graines}
 \end{figure}
 
-Le 0,72 rapporté par l’article est peu fréquent. À 50\,000 épisodes, seules 3 seeds sur 50
-l’atteignent, avec un maximum de 0,744, ce qui appuie l’hypothèse d’une exécution unique et
-favorable. À 100\,000 épisodes, 16 seeds sur 50 le dépassent, jusqu’à 0,746.
 
-Plus l’entraînement est long, plus l’in-sample s’éloigne du succès réel. Doubler le nombre
-d’épisodes fait monter l’in-sample de 0,685 à 0,708, alors que le succès hors échantillon ne
-progresse que de 0,1\,\%, de 0,599 à 0,600. L’écart moyen entre les deux mesures passe ainsi de
-8,6 à 10,8\,\%, et aucune des 100 politiques ne réussit aussi bien que son in-sample, l’écart
-minimal étant de 2,4\,\%.
+Les valeurs de l’article se situent presque toujours dans le haut de nos distributions, voire
+au-dessus. Pour 4 des 11 lignes, aucune de nos 10 seeds ne les atteint, et le 0,72 annoncé à
+50\,000 épisodes avec $\varepsilon=0,3$ n’est atteint que par une seed sur 10. Comme le soupçonne
+l’énoncé, l’article rapporte donc vraisemblablement des exécutions uniques et favorables. L’écart
+reste toutefois du même ordre que la dispersion d’une seed à l’autre, de quelques pourcents.
 
+La figure montre surtout que l’in-sample augmente avec l’exploration et avec le nombre d’épisodes,
+alors que le succès hors échantillon reste autour de 0,60 pour toutes les lignes et n’atteint jamais
+la valeur de l’article. Plus d’exploration et plus d’épisodes rendent donc l’in-sample plus
+optimiste sans améliorer la politique, ce qui confirme sur l’ensemble des seeds les constats de la
+section~\ref{sec:etape1}.

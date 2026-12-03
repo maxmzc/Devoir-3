@@ -4,64 +4,89 @@
 \label{sec:etape3}
 
 SARSA ne diffère du Q-learning que par sa cible~\eqref{eq:sarsa}, où $A'$ est l’action
-$\varepsilon$-greedy réellement jouée à la date suivante. Le Q-learning estime donc $Q^*$, la
-valeur de la politique greedy optimale, alors que SARSA estime la valeur de la politique
-$\varepsilon$-greedy suivie, plus basse puisqu’une fraction $\varepsilon$ des décisions futures
-est aléatoire. L’in-sample de SARSA ne se compare donc ni au Q-learning ni à la DP, et SARSA ne
-converge vers $Q^*$ que si $\varepsilon$ tend vers 0. Les deux méthodes utilisent ici le taux d’apprentissage décroissant par paquets, décrit à la
-section~\ref{sec:etape4}. Ci-dessous, nous comparons surtout le succès hors
-échantillon (tableau~\ref{tab:sarsa}, figure~\ref{fig:epsilon}).
+$\varepsilon$-greedy réellement jouée à la date suivante. Le Q-learning estime donc $Q^*$, alors
+que SARSA estime la valeur de la politique $\varepsilon$-greedy suivie, plus basse puisqu’une
+fraction $\varepsilon$ des décisions futures est aléatoire. Son in-sample ne se compare donc ni au
+Q-learning ni à la DP. Nous comparons les deux méthodes avec le taux d’apprentissage décroissant
+par paquets (section~\ref{sec:etape4}), trois valeurs de $\alpha$ initial, trois niveaux
+d’exploration et 100\,000 épisodes, en répétant chaque configuration 3 fois
+(tableau~\ref{tab:sarsa}, figure~\ref{fig:epsilon}).
 
 \begin{table}[H]
   \centering\small
-  \caption{QL et SARSA, $\alpha$ décroissant par paquets, 50\,000 épisodes (moyennes sur 3
+  \caption{QL et SARSA, $\alpha$ décroissant par paquets, 100\,000 épisodes (moyennes sur 3
            répétitions).}
   \label{tab:sarsa}
   \begin{tabular}{lcc ccc}
     \toprule
     Méthode & $\varepsilon$ & $\alpha$ initial & In-sample & Hors éch. & Hors éch. avec exploration \\
     \midrule
-    QL    & 0,1 & 0,1 & 0,492 & 0,531 & 0,519 \\
-    SARSA & 0,1 & 0,1 & 0,254 & 0,509 & 0,501 \\
-    QL    & 0,3 & 0,1 & 0,521 & 0,558 & 0,538 \\
-    SARSA & 0,3 & 0,1 & 0,147 & 0,532 & 0,516 \\
-    QL    & 0,5 & 0,1 & 0,549 & 0,608 & 0,549 \\
-    SARSA & 0,5 & 0,1 & 0,095 & 0,539 & 0,512 \\
+    QL    & 0,1 & 0,1  & 0,525 & 0,555 & 0,539 \\
+    SARSA & 0,1 & 0,1  & 0,337 & 0,534 & 0,536 \\
+    QL    & 0,3 & 0,1  & 0,625 & 0,639 & 0,603 \\
+    SARSA & 0,3 & 0,1  & 0,292 & 0,570 & 0,545 \\
+    QL    & 0,5 & 0,1  & 0,636 & 0,650 & 0,576 \\
+    SARSA & 0,5 & 0,1  & 0,265 & 0,586 & 0,538 \\
     \midrule
-    QL    & 0,1 & 0,5 & 0,618 & 0,624 & 0,618 \\
-    SARSA & 0,1 & 0,5 & 0,482 & 0,599 & 0,594 \\
-    QL    & 0,3 & 0,5 & 0,683 & 0,625 & 0,591 \\
-    SARSA & 0,3 & 0,5 & 0,477 & 0,606 & 0,573 \\
-    QL    & 0,5 & 0,5 & 0,736 & 0,640 & 0,571 \\
-    SARSA & 0,5 & 0,5 & 0,453 & 0,604 & 0,550 \\
+    QL    & 0,1 & 0,25 & 0,633 & 0,629 & 0,624 \\
+    SARSA & 0,1 & 0,25 & 0,492 & 0,615 & 0,602 \\
+    QL    & 0,3 & 0,25 & 0,668 & 0,655 & 0,616 \\
+    SARSA & 0,3 & 0,25 & 0,492 & 0,621 & 0,586 \\
+    QL    & 0,5 & 0,25 & 0,700 & 0,642 & 0,568 \\
+    SARSA & 0,5 & 0,25 & 0,465 & 0,623 & 0,560 \\
+    \midrule
+    QL    & 0,1 & 0,5  & 0,641 & 0,637 & 0,625 \\
+    SARSA & 0,1 & 0,5  & 0,543 & 0,608 & 0,611 \\
+    QL    & 0,3 & 0,5  & 0,687 & 0,641 & 0,600 \\
+    SARSA & 0,3 & 0,5  & 0,534 & 0,634 & 0,599 \\
+    QL    & 0,5 & 0,5  & 0,737 & 0,625 & 0,555 \\
+    SARSA & 0,5 & 0,5  & 0,527 & 0,636 & 0,561 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+Lorsque nous comparons les exécutions deux à deux, le Q-learning fait mieux que SARSA dans
+23 paires sur 27. Son avantage dépend
+toutefois du taux d’apprentissage. Il est net avec $\alpha=0,1$, où il grandit avec l’exploration
+jusqu’à environ 6,5\,\%, plus faible avec $\alpha=0,25$, et il disparaît avec $\alpha=0,5$, où les
+deux méthodes obtiennent des succès équivalents.
+
+Ces écarts s’expliquent par la cible de chaque méthode. Avec $\alpha$ petit, la cible de SARSA porte
+avec probabilité $\varepsilon$ sur un portefeuille tiré au hasard, ce qui la rend plus bruitée que
+celle du Q-learning, d’autant plus que $\varepsilon$ est grand. Les écarts réels entre portefeuilles
+étant faibles, ce bruit suffit à brouiller leur classement. Avec $\alpha$ grand, c’est au contraire
+le Q-learning qui est désavantagé. Chaque $Q(s, A)$ dépend alors surtout de ses dernières cibles et
+devient lui-même bruité, de sorte que le maximum de la cible du Q-learning retient l’action la plus
+chanceuse. Ce biais de maximisation, décrit à la section~\ref{sec:etape1}, dégrade sa politique.
+La cible de SARSA ne contient pas de maximum, et elle n’a donc pas ce biais.
+
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{2_succes_vs_epsilon.pdf}
-  \caption{Taux de succès hors échantillon selon $\varepsilon$, QL et SARSA ($\alpha$ par
-           paquets, 50\,000 épisodes) : moyenne et $\pm$ un écart-type sur 3 répétitions.}
+  \includegraphics[width=0.8\textwidth]{2_ecart_ql_sarsa.pdf}
+  \caption{Écart de succès hors échantillon entre QL et SARSA selon $\varepsilon$ ($\alpha$ par
+           paquets, 100\,000 épisodes). Au-dessus de 0, le Q-learning fait mieux.}
   \label{fig:epsilon}
 \end{figure}
 
-Le Q-learning l’emporte sur SARSA dans les 6 configurations, avec un écart de 1,9 à 6,9\,\%.
-Si nous comparons les exécutions deux à deux, à configuration et répétition égales, il l’emporte
-dans 16 paires sur 18, de 3,3\,\% en moyenne, et un test $t$ apparié donne $p<0,001$. L’écart
-est le plus net pour $\varepsilon=0,5$, soit 3,6 et 6,9\,\%. Les deux paires défavorables se
-trouvent avec $\alpha=0,1$ et $\varepsilon\leq 0,3$, où l’écart moyen n’est que de 2 à 3\,\%.
-Cet avantage s’explique par la cible de SARSA, qui porte avec probabilité $\varepsilon$ sur un
-portefeuille tiré au hasard. Elle est donc plus bruitée, et les actions se distinguent encore
-moins.
+La mesure in-sample confirme cette lecture. Celle du Q-learning dépasse son succès réel de plus en
+plus à mesure que $\alpha$ et $\varepsilon$ augmentent, jusqu’à 11\,\% avec $\alpha=0,5$ et
+$\varepsilon=0,5$, précisément la configuration où SARSA le rattrape. Celle de SARSA reste au
+contraire toujours sous son succès réel, et elle baisse lorsque $\varepsilon$ augmente, puisqu’elle
+évalue une politique qui joue de plus en plus au hasard. Comme le prévoit la théorie, l’in-sample de
+SARSA ne mesure donc pas la qualité de la politique greedy qu’il produit.
 
-La mesure in-sample confirme la théorie. Avec $\alpha=0,1$, celle de SARSA baisse lorsque
-$\varepsilon$ augmente, de 0,254 à 0,095, alors que son succès hors échantillon monte, puisqu’elle
-mesure une politique qui joue de plus en plus au hasard. Celle du Q-learning évolue au contraire
-dans le même sens que son succès hors échantillon, pour les deux valeurs de $\alpha$.
+Les deux méthodes ne réagissent pas non plus de la même façon aux réglages. Pour le Q-learning,
+l’exploration améliore le succès lorsque $\alpha$ est petit, de 0,555 à 0,650 avec $\alpha=0,1$,
+comme l’affirment les auteurs, mais son effet disparaît avec $\alpha=0,5$. Son meilleur succès,
+0,655, est obtenu avec des réglages intermédiaires, $\alpha=0,25$ et $\varepsilon=0,3$. SARSA
+profite au contraire d’un $\alpha$ plus grand, qui lui fait gagner de 4 à 8\,\% en passant de
+$\alpha=0,1$ à $\alpha=0,25$, et d’une exploration plus forte, son succès augmentant avec
+$\varepsilon$ pour les trois valeurs de $\alpha$. Son meilleur succès, 0,636, est obtenu avec les
+réglages les plus élevés, $\alpha=0,5$ et $\varepsilon=0,5$.
 
-Pour le Q-learning, une exploration plus importante améliore le succès, qui passe de 0,531 à
-0,608 avec $\alpha=0,1$, comme l’affirment les auteurs. Le taux d’apprentissage a toutefois un
-effet du même ordre, puisque passer de $\alpha=0,1$ à $\alpha=0,5$ ajoute de 3 à 9\,\% aux deux
-méthodes, et l’effet de l’exploration n’est plus que de 1,6\,\% avec $\alpha=0,5$. Avec
-$\alpha=0,1$, le taux d’apprentissage n’est plus que de 0,01 dans le dernier paquet.
+Lorsque l’exploration est conservée hors échantillon, l’écart moyen entre les deux méthodes passe
+de 2,7 à 1,9\,\%. C’est cohérent avec la théorie, puisque SARSA apprend la valeur de la politique
+qui explore, et il est donc mieux adapté à une politique qui continue d’explorer. Cet avantage ne
+suffit toutefois pas à le faire passer devant, le Q-learning restant meilleur dans 8 configurations
+sur 9.
+

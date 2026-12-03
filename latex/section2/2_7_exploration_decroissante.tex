@@ -3,34 +3,27 @@
 \subsection{Exploration décroissante}
 \label{sec:etape6}
 
-Comme nous l’avons vu à la section~\ref{sec:etape3}, la cible de SARSA utilise l’action
-$A'$ réellement jouée à la date suivante, qui est aléatoire avec probabilité $\varepsilon$. SARSA
-estime donc la valeur de la politique $\varepsilon$-greedy qu’il suit, et non $Q^*$, la valeur
-de la politique greedy optimale. Ces deux valeurs ne se rejoignent que si les décisions futures
-deviennent greedy, c’est-à-dire si $\varepsilon$ tend vers 0. Nous faisons donc décroître
-$\varepsilon$ linéairement de 0,3 à 0,05, sans l’éliminer ($\alpha=0,1$ par paquets,
-50\,000 épisodes, 3 répétitions).
+Comme SARSA estime la valeur de la politique $\varepsilon$-greedy qu’il suit, il ne converge vers
+$Q^*$ que si $\varepsilon$ tend vers 0 (section~\ref{sec:etape3}). Nous faisons donc décroître
+$\varepsilon$ linéairement de 0,3 à 0,05, sans l’éliminer comme le demande l’énoncé ($\alpha=0,1$
+par paquets, 50\,000 épisodes, 3 répétitions).
 
 \begin{table}[H]
   \centering\small
-  \caption{Exploration décroissant linéairement de 0,3 à $\varepsilon$ final ($\alpha=0,1$ par
-           paquets, 50\,000 épisodes, moyennes sur 3 répétitions).}
+  \caption{Exploration décroissant linéairement de 0,3 à $\varepsilon$ final.}
   \label{tab:decroissance}
   \begin{tabular}{llccc}
     \toprule
     Méthode & $\varepsilon$ final & In-sample & Hors éch. & Hors éch. avec exploration \\
     \midrule
-    QL    & 0,05            & 0,507 & 0,539 & 0,538 \\
-    QL    & 0,30 (constant) & 0,515 & 0,555 & 0,533 \\
-    SARSA & 0,05            & 0,302 & 0,524 & 0,520 \\
-    SARSA & 0,30 (constant) & 0,151 & 0,553 & 0,535 \\
+    QL    & 0,05            & 0,512 & 0,554 & 0,548 \\
+    QL    & 0,30 (constant) & 0,510 & 0,564 & 0,542 \\
+    SARSA & 0,05            & 0,306 & 0,536 & 0,535 \\
+    SARSA & 0,30 (constant) & 0,150 & 0,530 & 0,515 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-La décroissance n’améliore pas le succès hors échantillon, et elle le dégrade même, de 1,6\,\%
-pour le Q-learning (test de Welch, $p=0,04$) et de 2,9\,\% pour SARSA ($p=0,09$, non
-significatif), sur trois répétitions seulement. Elle double en revanche l’in-sample de SARSA (de 0,151 à 0,302), puisque la politique qu’il évalue devient
-presque greedy. C’est l’effet attendu de la condition GLIE (exploration permanente, mais politique
-greedy à la limite), mais 50\,000 épisodes ne suffisent pas pour que SARSA rejoigne le
-Q-learning.
+La décroissance ne change pas significativement le succès hors échantillon, ni pour le Q-learning
+ni pour SARSA. Elle double en revanche l’in-sample de SARSA, puisque la politique qu’il évalue
+devient presque greedy, mais 50\,000 épisodes ne suffisent pas pour qu’il rejoigne le Q-learning.

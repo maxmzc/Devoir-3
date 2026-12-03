@@ -17,44 +17,37 @@ de l’équation~\eqref{eq:insample} et le succès hors échantillon.
     \cmidrule(lr){3-4}\cmidrule(lr){5-7}
     $\varepsilon$ & Épisodes & Article & Nous & Greedy & Erreur type & Avec exploration & Temps (s) \\
     \midrule
-    0,10 &  50\,000 & 0,65 & 0,623 & 0,598 & 0,007 & 0,590 &  4,0 \\
-    0,10 & 100\,000 & 0,65 & 0,587 & 0,610 & 0,007 & 0,603 &  7,2 \\
-    0,20 &  50\,000 & 0,69 & 0,665 & 0,586 & 0,007 & 0,572 &  3,7 \\
-    0,20 & 100\,000 & 0,71 & 0,668 & 0,574 & 0,007 & 0,567 &  6,9 \\
-    0,25 & 100\,000 & 0,71 & 0,691 & 0,624 & 0,007 & 0,591 &  7,0 \\
-    0,30 &  50\,000 & 0,72 & 0,677 & 0,610 & 0,007 & 0,580 &  3,8 \\
-    0,30 & 100\,000 & 0,72 & 0,697 & 0,616 & 0,007 & 0,574 &  7,1 \\
-    0,40 &  50\,000 & 0,73 & 0,705 & 0,600 & 0,007 & 0,548 &  3,7 \\
-    0,40 & 100\,000 & 0,77 & 0,717 & 0,599 & 0,007 & 0,556 &  6,9 \\
-    0,40 & 200\,000 & 0,75 & 0,732 & 0,620 & 0,007 & 0,568 & 15,7 \\
-    0,40 & 500\,000 & 0,71 & 0,735 & 0,604 & 0,007 & 0,560 & 38,3 \\
+    0,10 &  50\,000 & 0,65 & 0,623 & 0,598 & 0,007 & 0,590 &  5,2 \\
+    0,10 & 100\,000 & 0,65 & 0,587 & 0,610 & 0,007 & 0,603 &  9,7 \\
+    0,20 &  50\,000 & 0,69 & 0,665 & 0,586 & 0,007 & 0,572 &  5,1 \\
+    0,20 & 100\,000 & 0,71 & 0,668 & 0,574 & 0,007 & 0,567 &  9,7 \\
+    0,25 & 100\,000 & 0,71 & 0,691 & 0,624 & 0,007 & 0,591 &  9,7 \\
+    0,30 &  50\,000 & 0,72 & 0,677 & 0,610 & 0,007 & 0,580 &  5,1 \\
+    0,30 & 100\,000 & 0,72 & 0,697 & 0,616 & 0,007 & 0,574 & 10,4 \\
+    0,40 &  50\,000 & 0,73 & 0,705 & 0,600 & 0,007 & 0,548 &  5,5 \\
+    0,40 & 100\,000 & 0,77 & 0,717 & 0,599 & 0,007 & 0,556 & 10,1 \\
+    0,40 & 200\,000 & 0,75 & 0,732 & 0,620 & 0,007 & 0,568 & 19,1 \\
+    0,40 & 500\,000 & 0,71 & 0,735 & 0,604 & 0,007 & 0,560 & 47,6 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 Nos valeurs in-sample sont du même ordre que celles de l’article, soit de 0,59 à 0,74 contre 0,65
-à 0,77, sans toutefois les reproduire exactement. Comme le soupçonne l’énoncé, chaque ligne de
-l’article est sans doute le résultat d’une exécution unique, ce qui suffit à expliquer des écarts
-de quelques pourcents.
+à 0,77, sans toutefois les reproduire exactement, ce qui est normal pour des exécutions uniques. Comme dans
+l’article, certaines dépassent même l’optimum de la DP, jusqu’à 0,735. Puisqu’aucune politique ne
+peut faire mieux que l’optimum, c’est l’estimation $V(W(0), 0)$ qui est biaisée. Avec $\alpha$
+constant, chaque $Q(s, A)$ reste une moyenne bruitée de ses dernières cibles, et le maximum de 15
+estimations bruitées surestime systématiquement la valeur retenue. Plus d’épisodes n’y changent
+rien, puisque l’in-sample monte encore à 500\,000 épisodes.
 
-Deux de nos lignes dépassent toutefois l’optimum de la DP, à 0,72, et atteignent jusqu’à 0,735,
-comme trois lignes de l’article (0,73, 0,77 et 0,75). Puisqu’aucune politique ne peut faire mieux
-que la politique optimale, c’est l’estimation $V(W(0), 0)$ qui se trompe. En effet, avec
-$\alpha=0,1$ constant, chaque $Q(s, A)$ reste une moyenne mobile bruitée de ses dernières cibles,
-et le maximum de 15 estimations bruitées surestime la valeur de l’action retenue. Ce biais se
-propage ensuite d’une date à l’autre par la cible~\eqref{eq:ql}. Augmenter le nombre d’épisodes
-n’y change rien. Avec $\varepsilon=0,4$, l’in-sample monte même de 0,705 à 0,735 entre 50\,000 et
-500\,000 épisodes, alors que l’article annonce une convergence vers la DP.
+Hors échantillon, le succès est nettement moins bon. Les onze politiques réussissent entre 0,57 et
+0,62, soit environ 60\,\% comme l’anticipe l’énoncé, et jusqu’à 13\,\% de moins que leur
+in-sample. C’est à peu près le succès du portefeuille 10 détenu en permanence. Ce succès varie
+d’ailleurs peu d’une ligne à l’autre, alors que l’in-sample varie beaucoup. L’in-sample n’est donc
+pas une mesure fiable de la qualité d’une politique.
 
-Le succès hors échantillon est nettement moins bon que l’in-sample. Les onze politiques
-réussissent entre 0,574 et 0,624, soit 10 à 15\,\% sous l’étalon de la DP, et dix d’entre elles
-réussissent jusqu’à 13\,\% de moins que leur in-sample. Seule la ligne $\varepsilon=0,1$ à
-100\,000 épisodes fait mieux hors échantillon, de 2,3\,\%. La politique dont l’in-sample est de
-0,735 ne réussit par exemple que 0,604. Le succès hors échantillon varie d’ailleurs peu d’une ligne
-à l’autre, quels que soient $\varepsilon$ et le nombre d’épisodes.
-
-Il ne faut pas non plus continuer d’explorer hors échantillon. Garder l’exploration réduit le
-succès dans les onze lignes, et d’autant plus que $\varepsilon$ est grand, soit de 4,3 à 5,2\,\% avec $\varepsilon=0,4$, contre 0,7 et 0,8\,\% avec $\varepsilon=0,1$. L’exploration sert
-à apprendre, mais une fois $Q$ figée, chaque décision aléatoire remplace le portefeuille jugé le
-meilleur par un portefeuille en moyenne moins bon. Dans la suite, le succès hors échantillon est
-donc celui de la politique greedy.
+Il ne faut pas non plus explorer hors échantillon. Garder l’exploration réduit le succès dans
+toutes les lignes, et d’autant plus que $\varepsilon$ est grand, jusqu’à 5\,\% avec
+$\varepsilon=0,4$. Une fois $Q$ figée, chaque décision aléatoire remplace le meilleur portefeuille
+estimé par un portefeuille en moyenne moins bon. Dans la suite, le succès hors échantillon est donc
+celui de la politique greedy.

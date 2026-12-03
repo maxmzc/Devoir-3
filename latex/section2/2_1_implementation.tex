@@ -35,7 +35,7 @@ calculons enfin les probabilités de transition de l’équation~\eqref{eq:trans
 pour que leur somme soit égale à 1. Cette grille est construite une seule fois et sert à toutes
 nos expériences. La figure~\ref{fig:grille} montre la grille obtenue et quelques épisodes simulés.
 
-La table $Q$ de la section~1.6 est donc un tenseur de dimension $101\times 11\times 15$, indexé
+La table $Q$ de la section~1.6 est donc un "tensor" de dimension $101\times 11\times 15$, indexé
 par le nœud de richesse, la date $t=0, \ldots, 10$ et le portefeuille, et initialisé à 0. La
 figure~\ref{fig:tableQ} la représente.
 
@@ -49,14 +49,12 @@ figure~\ref{fig:tableQ} la représente.
     \centering\includegraphics[width=\linewidth]{gbwm_table_Q.pdf}
   \end{minipage}
   \begin{minipage}[t]{0.48\textwidth}
-    \caption{Grille de richesse et 40 épisodes simulés depuis $W(0)$, dont un mis en évidence en
-             bleu : à chaque date, l’environnement tire le nœud suivant selon les probabilités de
-             transition du portefeuille choisi. Source : générée avec Claude.}
+    \caption{Visualisation de la grille de richesse}
     \label{fig:grille}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.48\textwidth}
     \caption{Table $Q$ de dimension $101\times 11\times 15$, initialisée à 0. La tranche orange
-             correspond à la date $T$, où la récompense est versée. Source : générée avec Claude.}
+             correspond à la date $T$, où la récompense est versée. }
     \label{fig:tableQ}
   \end{minipage}
 \end{figure}
@@ -85,3 +83,29 @@ Toutes les politiques sont évaluées sur les mêmes tirages. Nous les
 « avec exploration » des tableaux, afin de savoir s’il faut continuer d’explorer hors
 échantillon. Enfin, nous n’implémentons pas la programmation dynamique. Sa valeur dans l’article,
 0,72, nous sert d’étalon, puisque aucune politique ne peut faire mieux.
+
+Pour situer nos résultats, nous évaluons aussi, sur les mêmes trajectoires, les 15 politiques qui
+détiennent toujours le même portefeuille, ainsi qu’une politique qui choisit un portefeuille au
+hasard à chaque date (tableau~\ref{tab:reperes}). Le succès augmente avec le risque et culmine à
+0,704 pour le portefeuille le plus risqué. L’objectif étant ambitieux, il faut en effet prendre du
+risque pour doubler sa richesse en 10 ans. La DP ne fait ainsi que 1,6\,\% de mieux que cette
+règle simple, en réduisant le risque une fois l’objectif presque atteint.
+
+\begin{table}[H]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{2.3pt}
+  \caption{Politiques statiques : succès hors échantillon de chaque portefeuille détenu en
+           permanence et d’un portefeuille choisi au hasard à chaque date (5\,000 trajectoires).
+           $\mu$ et $\sigma$ en \%.}
+  \label{tab:reperes}
+  \begin{tabular}{l*{15}{c}c}
+    \toprule
+    Portefeuille & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & Hasard \\
+    \midrule
+    $\mu$              & 5,26 & 5,52 & 5,77 & 6,03 & 6,29 & 6,55 & 6,80 & 7,06 & 7,32 & 7,57 & 7,83 & 8,09 & 8,35 & 8,60 & 8,86 & -- \\
+    $\sigma$           & 4,85 & 4,86 & 4,93 & 5,08 & 5,29 & 5,56 & 5,87 & 6,23 & 6,62 & 7,05 & 7,49 & 7,96 & 8,44 & 8,94 & 9,45 & -- \\
+    \midrule
+    Succès             & 0,129 & 0,166 & 0,212 & 0,269 & 0,333 & 0,399 & 0,451 & 0,503 & 0,545 & 0,583 & 0,617 & 0,644 & 0,667 & 0,687 & 0,704 & 0,480 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

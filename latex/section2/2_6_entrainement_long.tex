@@ -9,15 +9,15 @@ avec une évaluation tous les 25\,000 épisodes (tableau~\ref{tab:long}, figure~
 
 \begin{table}[H]
   \centering\small
-  \caption{Entraînement long, valeurs finales ($\varepsilon=0,3$, $\alpha$ par paquets, une
-           exécution, hors échantillon sur 2\,000 trajectoires).}
+  \caption{$\varepsilon=0,3$, $\alpha$ par paquets, une
+           exécution, hors échantillon sur 2\,000 trajectoires.}
   \label{tab:long}
   \begin{tabular}{lrccc}
     \toprule
     Méthode & Épisodes & In-sample & Hors éch. & Temps (s) \\
     \midrule
-    QL    & 500\,000 & 0,689 & 0,684 & 38 \\
-    SARSA & 500\,000 & 0,566 & 0,664 & 35 \\
+    QL    & 500\,000 & 0,689 & 0,675 & 50 \\
+    SARSA & 500\,000 & 0,561 & 0,649 & 49 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -26,15 +26,27 @@ avec une évaluation tous les 25\,000 épisodes (tableau~\ref{tab:long}, figure~
   \centering
   \includegraphics[width=\textwidth]{5_entrainement_long.pdf}
   \caption{Courbes d’apprentissage sur 500\,000 épisodes ($\varepsilon=0,3$, $\alpha$ par
-           paquets). Bleu plein : hors échantillon ; orange tirets : in-sample ; pointillé : étalon DP.}
+           paquets).}
   \label{fig:long}
 \end{figure}
 
-Le succès hors échantillon du Q-learning atteint 0,65 vers 125\,000 épisodes, oscille ensuite
-entre 0,65 et 0,69 et termine à 0,684, notre meilleur résultat, à 3,6\,\% de l’étalon. Il ne
-progresse plus que de quelques pourcents sur les 300\,000 derniers épisodes. Comme le prévoit
-l’énoncé, nous ne ferions probablement pas beaucoup mieux. L’in-sample (0,689) n’est plus qu’à
-0,4\,\% du succès réel, contre 13\,\% après autant d’épisodes avec $\alpha$ constant
-(tableau~\ref{tab:replication}). SARSA progresse plus lentement et termine 2,0\,\% plus bas
-(0,664). Même le Q-learning ne fait toutefois au mieux qu’égaler le portefeuille risqué permanent
-(0,690, un écart dans le bruit de l’évaluation), pour les raisons vues à la section~\ref{sec:etape4}.
+Le succès du Q-learning atteint 0,65 vers 125\,000 épisodes, puis ne progresse plus que de quelques
+pourcents jusqu’à 0,675, notre meilleur résultat, à 4,5\,\% de l’étalon. Comme le prévoit l’énoncé,
+nous ne ferions donc probablement pas beaucoup mieux. Son in-sample n’est plus qu’à 1,4\,\% de son
+succès réel, contre 13\,\% avec $\alpha$ constant, ce qui confirme l’intérêt de diminuer $\alpha$.
+SARSA progresse plus lentement et termine plus bas, à 0,649. Même le Q-learning reste toutefois
+sous le portefeuille risqué permanent (0,704).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{3_cartes_politique.pdf}
+  \caption{Portefeuille choisi selon la date et la richesse après 500\,000 épisodes}
+  \label{fig:cartes}
+\end{figure}
+
+La figure~\ref{fig:cartes} montre les politiques obtenues. Celle du Q-learning retrouve la logique
+du GBWM. Le portefeuille risqué domine sous l’objectif, et une bande prudente apparaît juste
+au-dessus en fin d’horizon, pour préserver l’acquis, comme le ferait la DP. Celle de SARSA est plus
+confuse au-dessus de l’objectif. Les deux cartes restent toutefois rayées loin de l’objectif, où
+les écarts entre portefeuilles sont plus petits que le bruit d’estimation de $Q$. Ces erreurs
+expliquent que la politique apprise ne batte pas la règle statique.
