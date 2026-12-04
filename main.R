@@ -11,7 +11,8 @@
 #   functions.R : grille de richesse, apprentissage QL/SARSA, tests hors échantillon, expériences
 #   graphs.R    : graphiques
 
-# Durée d'exécution : environ 40 min (réglages de l'article, résultats du rapport).
+# Durée d'exécution : environ 1 min en mode rapide (par défaut) ; environ 40 min avec
+# mode_rapide <- FALSE (réglages de l'article, résultats du rapport).
 
 
 rm(list = ls())
@@ -24,11 +25,19 @@ library("here")
 source(file.path("functions.R"))
 source(file.path("graphs.R"))
 
-dir.create("outputs", showWarnings = FALSE)
 t_start <- Sys.time()
 
+# ---- Mode d'exécution ----
+mode_rapide <- TRUE                            # TRUE : version courte (environ 1 min) pour voir le programme tourner
+                                               # FALSE : réglages complets, ceux des résultats du rapport (environ 40 min)
+# Le mode rapide divise les nombres d'épisodes par 100 et fait moins de répétitions : les taux de succès
+# sont donc plus bas et plus bruités que dans le rapport. Ses sorties vont dans outputs/mode_rapide/,
+# pour ne pas écraser les résultats complets (outputs/) ni les figures du rapport (latex/figures/).
+dossier_sorties <- if (mode_rapide) file.path("outputs", "mode_rapide") else "outputs"
+dir.create(dossier_sorties, showWarnings = FALSE, recursive = TRUE)
+
 # ---- Sauvegarde ----
-save_results <- TRUE                           # TRUE : enregistre tous les résultats dans outputs/resultats_complet.rds
+save_results <- TRUE                           # TRUE : enregistre tous les résultats dans resultats_complet.rds (dossier_sorties)
 
 # ---- Graines ----
 seed_train <- 1234                              # entraînements (résultats reproductibles)
@@ -63,6 +72,16 @@ n_sim_curve <- 2000                            # trajectoires à chaque point de
 n_seeds <- 10                                  # graines par ligne du tableau 1 (variabilité selon la graine)
 n_reps <- 3                                    # répétitions par configuration (moyennes)
 n_reps_curves <- 5                             # répétitions par courbe d'apprentissage (étape 4)
+f_episodes <- 1                                # facteur appliqué à tous les nombres d'épisodes ci-dessous
+
+if (mode_rapide) {
+  n_sim <- 1000                                # au lieu de 5000
+  n_sim_curve <- 500                           # au lieu de 2000
+  n_seeds <- 2                                 # au lieu de 10
+  n_reps <- 1                                  # au lieu de 3
+  n_reps_curves <- 1                           # au lieu de 5
+  f_episodes <- 0.01                           # 100 fois moins d'épisodes (p. ex. 1 000 au lieu de 100 000)
+}
 
 
 
@@ -91,7 +110,7 @@ grid <- GBWM_grille(w0, G, horizon, mu_vals, sig_vals, n_w)
 # ---- 1. Réplication in-sample du tableau 1 (QL, alpha = 0.1 constant) + tests hors échantillon ----
 # Mêmes lignes que le tableau 1 de l'article (sauf DP), avec la valeur publiée pour comparaison.
 table1 <- data.frame(epsilon = c(0.10, 0.10, 0.20, 0.20, 0.25, 0.30, 0.30, 0.40, 0.40, 0.40, 0.40),
-                     epochs  = c(50L, 100L, 50L, 100L, 100L, 50L, 100L, 50L, 100L, 200L, 500L) * 1000L,   # nombres d'épisodes
+                     epochs  = c(50L, 100L, 50L, 100L, 100L, 50L, 100L, 50L, 100L, 200L, 500L) * 1000L * f_episodes,   # nombres d'épisodes
                      article = c(0.65, 0.65, 0.69, 0.71, 0.71, 0.72, 0.72, 0.73, 0.77, 0.75, 0.71))
 debut_etape("1. Réplication")
 # Ici on ne veut PAS toutes les combinaisons epsilon x épisodes, seulement les 11 paires
@@ -130,7 +149,7 @@ set.seed(seed_train + 3)
 debut_etape("3. QL vs SARSA")
 res_comparison <- GBWM_experiences(GBWM_configurations(method = c("QL", "SARSA"), epsilon = c(0.1, 0.3, 0.5),
                                                        alpha = c(0.1, 0.25, 0.5), schedule = "paquets",
-                                                       epochs = 100000L, rep = 1:n_reps),
+                                                       epochs = 100000L * f_episodes, rep = 1:n_reps),
                                    grid, G, n_sim, seed_oos)
 
 
@@ -139,12 +158,12 @@ res_comparison <- GBWM_experiences(GBWM_configurations(method = c("QL", "SARSA")
 
 # ---- 4. Schémas du taux d'apprentissage : courbes d'apprentissage ----
 # 2 méthodes x 4 façons de faire baisser alpha x n_reps_curves répétitions. La performance est mesurée tous les
-# 5000 épisodes, ce qui donne les courbes d'apprentissage du rapport.
+# 5000 épisodes (50 en mode rapide), ce qui donne les courbes d'apprentissage du rapport.
 set.seed(seed_train + 4)
 debut_etape("4. Schémas alpha")
 runs <- GBWM_courbes_apprentissage(GBWM_configurations(method = c("QL", "SARSA"), schedule = c("constant", "paquets", "1/k", "1/N"),
-                                                       epochs = 100000L, rep = 1:n_reps_curves),
-                                   grid, G, checkpoint_every = 5000L, n_sim = n_sim_curve, oos_seed = seed_oos)
+                                                       epochs = 100000L * f_episodes, rep = 1:n_reps_curves),
+                                   grid, G, checkpoint_every = 5000L * f_episodes, n_sim = n_sim_curve, oos_seed = seed_oos)
 
 
 
@@ -156,8 +175,8 @@ runs <- GBWM_courbes_apprentissage(GBWM_configurations(method = c("QL", "SARSA")
 set.seed(seed_train + 5)
 debut_etape("5. Entraînement long")
 run_long <- GBWM_courbes_apprentissage(GBWM_configurations(method = c("QL", "SARSA"), schedule = "paquets",
-                                                           epochs = 500000L),
-                                       grid, G, checkpoint_every = 25000L, n_sim = n_sim_curve,
+                                                           epochs = 500000L * f_episodes),
+                                       grid, G, checkpoint_every = 25000L * f_episodes, n_sim = n_sim_curve,
                                        oos_seed = seed_oos)
 
 
@@ -170,7 +189,7 @@ run_long <- GBWM_courbes_apprentissage(GBWM_configurations(method = c("QL", "SAR
 set.seed(seed_train + 6)
 debut_etape("6. Epsilon décroissant")
 res_eps_decay <- GBWM_experiences(GBWM_configurations(method = c("QL", "SARSA"), epsilon_min = c(NA, 0.05),
-                                                      schedule = "paquets", epochs = 50000L, rep = 1:n_reps),
+                                                      schedule = "paquets", epochs = 50000L * f_episodes, rep = 1:n_reps),
                                   grid, G, n_sim, seed_oos)
 
 
@@ -210,23 +229,25 @@ affiche_tableau(valeurs_finales(run_long)[c("method", "schedule", "epochs", "in_
 affiche_tableau(moyennes_par_groupe(res_eps_decay, c("method", "epsilon_min", "epochs")),
                 paste("6. Exploration décroissante de 0.3 vers epsilon final (moyennes sur", n_reps, "répétitions)"))
 
-# ---- Graphiques (affichés dans RStudio et enregistrés en PDF dans outputs/) ----
-graph_courbes_apprentissage(runs, dp_benchmark, file.path("outputs", "1_courbes_apprentissage.pdf"))
-graph_ecart_ql_sarsa(res_comparison, file.path("outputs", "2_ecart_ql_sarsa.pdf"))
+# ---- Graphiques (affichés dans RStudio et enregistrés en PDF dans dossier_sorties) ----
+graph_courbes_apprentissage(runs, dp_benchmark, file.path(dossier_sorties, "1_courbes_apprentissage.pdf"))
+graph_ecart_ql_sarsa(res_comparison, file.path(dossier_sorties, "2_ecart_ql_sarsa.pdf"))
 # Cartes de politique des politiques les mieux entraînées (entraînement long, QL et SARSA).
-graph_cartes_politique(run_long, grid, G, file.path("outputs", "3_cartes_politique.pdf"))
-graph_distribution_graines(res_seeds, dp_benchmark, file.path("outputs", "4_distribution_graines.pdf"))
-graph_courbes_apprentissage(run_long, dp_benchmark, file.path("outputs", "5_entrainement_long.pdf"))
-# Copie des graphiques dans le dossier des figures du rapport LaTeX
-invisible(file.copy(list.files("outputs", pattern = "\\.pdf$", full.names = TRUE),
-                    file.path("latex", "figures"), overwrite = TRUE))
+graph_cartes_politique(run_long, grid, G, file.path(dossier_sorties, "3_cartes_politique.pdf"))
+graph_distribution_graines(res_seeds, dp_benchmark, file.path(dossier_sorties, "4_distribution_graines.pdf"))
+graph_courbes_apprentissage(run_long, dp_benchmark, file.path(dossier_sorties, "5_entrainement_long.pdf"))
+# Copie des graphiques dans le dossier des figures du rapport LaTeX (réglages complets seulement)
+if (!mode_rapide) {
+  invisible(file.copy(list.files("outputs", pattern = "\\.pdf$", full.names = TRUE),
+                      file.path("latex", "figures"), overwrite = TRUE))
+}
 
-# ---- Sauvegarde des résultats (relecture : res <- readRDS("outputs/resultats_complet.rds")) ----
+# ---- Sauvegarde des résultats (relecture : res <- readRDS(file.path(dossier_sorties, "resultats_complet.rds"))) ----
 if (save_results) {
-  fichier_rds <- file.path("outputs", "resultats_complet.rds")
+  fichier_rds <- file.path(dossier_sorties, "resultats_complet.rds")
   saveRDS(list(date = Sys.time(), seed_train = seed_train, seed_oos = seed_oos,
                n_sim = n_sim, n_sim_curve = n_sim_curve, n_seeds = n_seeds, n_reps = n_reps,
-               n_reps_curves = n_reps_curves,
+               n_reps_curves = n_reps_curves, mode_rapide = mode_rapide, f_episodes = f_episodes,
                dp_benchmark = dp_benchmark, grid = grid,
                reperes = res_reperes,              # repères : portefeuilles permanents et politique aléatoire
                replication = res_replication,      # 1. tableau 1 de l'article
@@ -240,5 +261,5 @@ if (save_results) {
   cat("Résultats enregistrés dans", fichier_rds, "\n")
 }
 
-cat(sprintf("\nGraphiques enregistrés dans outputs/. Durée totale : %.1f min\n",
+cat(sprintf("\nGraphiques enregistrés dans %s/. Durée totale : %.1f min\n", dossier_sorties,
             as.numeric(difftime(Sys.time(), t_start, units = "mins"))))
